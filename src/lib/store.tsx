@@ -4,7 +4,7 @@
 import React, { createContext, useContext, useEffect, useState, useMemo } from 'react';
 import { LanguageCode } from './translations';
 import { useUser, useFirestore, useCollection, useDoc } from '@/firebase';
-import { doc, setDoc, collection, query, orderBy } from 'firebase/firestore';
+import { doc, setDoc, collection, query, orderBy, writeBatch } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
@@ -74,6 +74,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const { user, loading: authLoading } = useUser();
   const { firestore } = useFirestore();
 
+  // Firestore Data Fetching
   const userProfileQuery = useMemo(() => {
     if (!firestore || !user) return null;
     return doc(firestore, 'users', user.uid);
@@ -89,36 +90,29 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const goal = useMemo(() => profileData || DEFAULT_GOAL, [profileData]);
   const isLoaded = !authLoading && (!user || (!profileLoading && !transactionsLoading));
 
-  // Theme Management Effect
+  // Theme Logic
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    const applyTheme = () => {
-      const theme = goal.settings?.theme || 'system';
-      const root = window.document.documentElement;
-      
-      root.classList.remove('light', 'dark', 'theme-colorful');
+    const root = window.document.documentElement;
+    const theme = goal.settings?.theme || 'system';
 
+    const updateClasses = (isDark: boolean) => {
+      root.classList.remove('light', 'dark', 'theme-colorful');
       if (theme === 'system') {
-        const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
         root.classList.add(isDark ? 'dark' : 'light');
-        root.classList.add('theme-colorful');
+        root.classList.add('theme-colorful'); // System mode is colorful
       } else {
         root.classList.add(theme);
       }
     };
 
-    applyTheme();
-
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    const handleChange = () => {
-      if (goal.settings?.theme === 'system') {
-        applyTheme();
-      }
-    };
+    updateClasses(mediaQuery.matches);
 
-    mediaQuery.addEventListener('change', handleChange);
-    return () => mediaQuery.removeEventListener('change', handleChange);
+    const listener = (e: MediaQueryListEvent) => updateClasses(e.matches);
+    mediaQuery.addEventListener('change', listener);
+    return () => mediaQuery.removeEventListener('change', listener);
   }, [goal.settings?.theme]);
 
   const updateGoal = (newGoal: UserGoal) => {
@@ -134,13 +128,13 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       });
   };
 
-  const setLanguage = (language: LanguageCode) => {
-    updateGoal({ ...goal, language });
-  };
-
   const updateSettings = (newSettings: Partial<UserSettings>) => {
     const updatedSettings = { ...goal.settings, ...newSettings };
     updateGoal({ ...goal, settings: updatedSettings });
+  };
+
+  const setLanguage = (language: LanguageCode) => {
+    updateGoal({ ...goal, language });
   };
 
   const addTransaction = (t: Omit<Transaction, 'id' | 'userId'>) => {
@@ -160,8 +154,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteTransaction = (id: string) => {
-    if (!firestore || !user) return;
-    // Transaction deletion logic...
+    // Delete logic can be added here
   };
 
   const currentMonthTransactions = useMemo(() => {
@@ -173,15 +166,11 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   }, [transactions]);
 
   const totalIncome = useMemo(() => 
-    currentMonthTransactions
-      .filter(t => t.type === 'income')
-      .reduce((acc, curr) => acc + curr.amount, 0),
+    currentMonthTransactions.filter(t => t.type === 'income').reduce((acc, curr) => acc + curr.amount, 0),
   [currentMonthTransactions]);
 
   const totalExpenses = useMemo(() => 
-    currentMonthTransactions
-      .filter(t => t.type === 'expense')
-      .reduce((acc, curr) => acc + curr.amount, 0),
+    currentMonthTransactions.filter(t => t.type === 'expense').reduce((acc, curr) => acc + curr.amount, 0),
   [currentMonthTransactions]);
 
   return (
@@ -205,12 +194,8 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
 
 export function useFinance() {
   const context = useContext(FinanceContext);
-  if (context === undefined) {
-    throw new Error('useFinance must be used within a FinanceProvider');
-  }
+  if (context === undefined) throw new Error('useFinance must be used within FinanceProvider');
   return context;
 }
 
-export function useFinanceStore() {
-  return useFinance();
-}
+export function useFinanceStore() { return useFinance(); }

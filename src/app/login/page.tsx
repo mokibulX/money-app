@@ -19,7 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { LogIn, Smartphone, Mail, Phone, Lock, UserPlus, CheckCircle2, UserRound, Sparkles } from 'lucide-react';
+import { LogIn, Smartphone, Mail, Phone, Lock, UserPlus, CheckCircle2, UserRound, Sparkles, ArrowRight } from 'lucide-react';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { useToast } from '@/hooks/use-toast';
@@ -31,22 +31,37 @@ export default function LoginPage() {
   const { toast } = useToast();
   const logo = PlaceHolderImages.find(img => img.id === 'app-logo');
 
-  // Email/Password State
+  // Auth State
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isRegistering, setIsRegistering] = useState(false);
-
-  // Phone Auth State
   const [phoneNumber, setPhoneNumber] = useState('');
   const [otp, setOtp] = useState('');
   const [confirmationResult, setConfirmationResult] = useState<ConfirmationResult | null>(null);
   const [isOtpSent, setIsOtpSent] = useState(false);
+  const [authLoading, setAuthLoading] = useState(false);
 
   useEffect(() => {
     if (user && !loading) {
       router.push('/');
     }
   }, [user, loading, router]);
+
+  const handleDemoLogin = async () => {
+    if (!auth) return;
+    setAuthLoading(true);
+    try {
+      await signInAnonymously(auth);
+      toast({ 
+        title: "Demo Started", 
+        description: "Welcome! Explore all features as a guest user." 
+      });
+    } catch (error: any) {
+      toast({ title: "Demo Failed", description: error.message, variant: "destructive" });
+    } finally {
+      setAuthLoading(false);
+    }
+  };
 
   const handleSocialLogin = async (providerName: 'google' | 'microsoft') => {
     if (!auth) return;
@@ -61,22 +76,10 @@ export default function LoginPage() {
     }
   };
 
-  const handleGuestLogin = async () => {
-    if (!auth) return;
-    try {
-      await signInAnonymously(auth);
-      toast({ 
-        title: "Welcome Guest!", 
-        description: "You are exploring as a guest. Data will be saved to this temporary account." 
-      });
-    } catch (error: any) {
-      toast({ title: "Guest Login Failed", description: error.message, variant: "destructive" });
-    }
-  };
-
   const handleEmailAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!auth) return;
+    setAuthLoading(true);
     try {
       if (isRegistering) {
         await createUserWithEmailAndPassword(auth, email, password);
@@ -86,29 +89,31 @@ export default function LoginPage() {
         toast({ title: "Signed In", description: "Good to see you again!" });
       }
     } catch (error: any) {
-      toast({ title: "Authentication Error", description: error.message, variant: "destructive" });
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    } finally {
+      setAuthLoading(false);
     }
   };
 
   const handlePhoneAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!auth) return;
-
+    setAuthLoading(true);
     try {
       if (!isOtpSent) {
-        const recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
-          size: 'invisible'
-        });
+        const recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', { size: 'invisible' });
         const confirmation = await signInWithPhoneNumber(auth, phoneNumber, recaptchaVerifier);
         setConfirmationResult(confirmation);
         setIsOtpSent(true);
-        toast({ title: "OTP Sent", description: "Please check your messages." });
+        toast({ title: "OTP Sent", description: "Check your messages." });
       } else {
         await confirmationResult?.confirm(otp);
-        toast({ title: "Verified", description: "Phone authentication successful." });
+        toast({ title: "Verified", description: "Login successful." });
       }
     } catch (error: any) {
       toast({ title: "Phone Auth Error", description: error.message, variant: "destructive" });
+    } finally {
+      setAuthLoading(false);
     }
   };
 
@@ -120,7 +125,7 @@ export default function LoginPage() {
       <div className="absolute top-0 right-0 w-80 h-80 bg-primary/10 rounded-full blur-[100px] pointer-events-none -translate-y-1/2" />
       <div className="absolute bottom-0 left-0 w-80 h-80 bg-accent/5 rounded-full blur-[100px] pointer-events-none translate-y-1/2" />
       
-      <div className="w-16 h-16 relative glass rounded-2xl flex items-center justify-center p-2 border-white/10 mb-6 shadow-2xl shadow-primary/20 animate-in zoom-in duration-700">
+      <div className="w-16 h-16 relative glass rounded-2xl flex items-center justify-center p-2 border-white/10 mb-6 shadow-2xl shadow-primary/20">
         {logo && (
           <Image 
             src={logo.imageUrl} 
@@ -134,151 +139,120 @@ export default function LoginPage() {
       </div>
 
       <h1 className="text-3xl font-headline font-bold text-white mb-2 tracking-tight">Prospera <span className="text-primary">AI</span></h1>
-      <p className="text-xs text-muted-foreground mb-10 max-w-[240px]">Smart companion for effortless wealth building and tracking.</p>
+      <p className="text-xs text-muted-foreground mb-8 max-w-[240px]">Smart demo experience for effortless wealth tracking.</p>
 
       <div className="w-full max-w-sm space-y-6">
-        <Tabs defaultValue="social" className="w-full">
-          <TabsList className="grid grid-cols-3 glass border-white/5 mb-8 rounded-xl h-12 p-1">
-            <TabsTrigger value="social" className="rounded-lg text-[10px] font-bold uppercase tracking-tighter transition-all data-[state=active]:bg-primary/10">Social</TabsTrigger>
-            <TabsTrigger value="email" className="rounded-lg text-[10px] font-bold uppercase tracking-tighter transition-all data-[state=active]:bg-primary/10">Email</TabsTrigger>
-            <TabsTrigger value="phone" className="rounded-lg text-[10px] font-bold uppercase tracking-tighter transition-all data-[state=active]:bg-primary/10">Phone</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="social" className="space-y-4 animate-in fade-in slide-in-from-bottom-2">
-            <Button 
-              onClick={() => handleSocialLogin('google')} 
-              variant="outline"
-              className="w-full h-14 rounded-2xl glass border-white/10 text-white font-bold flex items-center gap-3 hover:bg-white/5 active:scale-95 transition-all"
-            >
-              <Image src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width={20} height={20} alt="Google" />
-              Continue with Google
-            </Button>
-            <Button 
-              onClick={() => handleSocialLogin('microsoft')} 
-              variant="outline"
-              className="w-full h-14 rounded-2xl glass border-white/10 text-white font-bold flex items-center gap-3 hover:bg-white/5 active:scale-95 transition-all"
-            >
-              <Smartphone className="w-5 h-5 text-blue-400" />
-              Continue with Microsoft
-            </Button>
-          </TabsContent>
-
-          <TabsContent value="email" className="animate-in fade-in slide-in-from-bottom-2">
-            <form onSubmit={handleEmailAuth} className="space-y-4 text-left">
-              <div className="space-y-2">
-                <Label className="text-[10px] uppercase font-bold text-muted-foreground ml-1">Email Address</Label>
-                <div className="relative">
-                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input 
-                    type="email" 
-                    placeholder="name@example.com" 
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="h-14 glass border-white/5 pl-12 rounded-2xl text-white focus:ring-primary"
-                    required
-                  />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label className="text-[10px] uppercase font-bold text-muted-foreground ml-1">Password</Label>
-                <div className="relative">
-                  <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input 
-                    type="password" 
-                    placeholder="••••••••" 
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="h-14 glass border-white/5 pl-12 rounded-2xl text-white focus:ring-primary"
-                    required
-                  />
-                </div>
-              </div>
-              <Button type="submit" className="w-full h-14 rounded-2xl gradient-primary font-black uppercase tracking-widest text-xs mt-2 shadow-lg shadow-primary/20 active:scale-95 transition-all">
-                {isRegistering ? <UserPlus className="w-4 h-4 mr-2" /> : <LogIn className="w-4 h-4 mr-2" />}
-                {isRegistering ? 'Create Account' : 'Sign In'}
-              </Button>
-              <button 
-                type="button"
-                onClick={() => setIsRegistering(!isRegistering)}
-                className="w-full text-[10px] uppercase font-bold text-primary tracking-widest hover:underline mt-4 text-center"
-              >
-                {isRegistering ? 'Already have an account? Sign In' : 'New here? Create an Account'}
-              </button>
-            </form>
-          </TabsContent>
-
-          <TabsContent value="phone" className="animate-in fade-in slide-in-from-bottom-2">
-            <form onSubmit={handlePhoneAuth} className="space-y-4 text-left">
-              <div className="space-y-2">
-                <Label className="text-[10px] uppercase font-bold text-muted-foreground ml-1">Phone Number (with code)</Label>
-                <div className="relative">
-                  <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input 
-                    type="tel" 
-                    placeholder="+91 98765 43210" 
-                    value={phoneNumber}
-                    onChange={(e) => setPhoneNumber(e.target.value)}
-                    className="h-14 glass border-white/5 pl-12 rounded-2xl text-white focus:ring-primary"
-                    required
-                  />
-                </div>
-              </div>
-              
-              {isOtpSent && (
-                <div className="space-y-2 animate-in fade-in slide-in-from-top-4 duration-500">
-                  <Label className="text-[10px] uppercase font-bold text-accent ml-1">Verification Code</Label>
-                  <Input 
-                    placeholder="Enter 6-digit OTP" 
-                    value={otp}
-                    onChange={(e) => setOtp(e.target.value)}
-                    className="h-14 glass border-accent/20 rounded-2xl text-white text-center text-xl tracking-[0.5em]"
-                    maxLength={6}
-                    required
-                  />
-                </div>
-              )}
-
-              <div id="recaptcha-container"></div>
-
-              <Button type="submit" className="w-full h-14 rounded-2xl gradient-primary font-black uppercase tracking-widest text-xs mt-2 shadow-lg shadow-primary/20 active:scale-95 transition-all">
-                {isOtpSent ? <CheckCircle2 className="w-4 h-4 mr-2" /> : <Smartphone className="w-4 h-4 mr-2" />}
-                {isOtpSent ? 'Verify & Continue' : 'Send OTP'}
-              </Button>
-              
-              {isOtpSent && (
-                <button 
-                  type="button"
-                  onClick={() => setIsOtpSent(false)}
-                  className="w-full text-[10px] uppercase font-bold text-muted-foreground tracking-widest hover:underline mt-4 text-center"
-                >
-                  Edit phone number
-                </button>
-              )}
-            </form>
-          </TabsContent>
-        </Tabs>
+        {/* Main Demo Action */}
+        <Button 
+          onClick={handleDemoLogin}
+          disabled={authLoading}
+          className="w-full h-16 rounded-2xl gradient-primary text-background font-black text-lg shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all group"
+        >
+          <Sparkles className="w-6 h-6 mr-2 animate-pulse" />
+          Start Demo Now
+          <ArrowRight className="w-5 h-5 ml-auto opacity-50 group-hover:translate-x-1 transition-transform" />
+        </Button>
 
         <div className="relative py-4">
           <div className="absolute inset-0 flex items-center">
             <span className="w-full border-t border-white/5"></span>
           </div>
           <div className="relative flex justify-center text-[10px] uppercase font-bold tracking-widest text-muted-foreground">
-            <span className="bg-background px-4">Or explore anonymously</span>
+            <span className="bg-background px-4">Or sign in with account</span>
           </div>
         </div>
 
-        <Button 
-          onClick={handleGuestLogin}
-          variant="ghost"
-          className="w-full h-14 rounded-2xl glass border-white/5 text-white/60 font-bold flex items-center justify-center gap-3 hover:bg-white/5 hover:text-white active:scale-95 transition-all group"
-        >
-          <UserRound className="w-5 h-5 group-hover:text-primary transition-colors" />
-          Continue as Guest
-          <Sparkles className="w-4 h-4 text-yellow-400 opacity-0 group-hover:opacity-100 transition-opacity" />
-        </Button>
+        <Tabs defaultValue="social" className="w-full">
+          <TabsList className="grid grid-cols-3 glass border-white/5 mb-6 rounded-xl h-10 p-1">
+            <TabsTrigger value="social" className="rounded-lg text-[9px] font-bold uppercase">Social</TabsTrigger>
+            <TabsTrigger value="email" className="rounded-lg text-[9px] font-bold uppercase">Email</TabsTrigger>
+            <TabsTrigger value="phone" className="rounded-lg text-[9px] font-bold uppercase">Phone</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="social" className="space-y-3 animate-in fade-in slide-in-from-bottom-2">
+            <Button onClick={() => handleSocialLogin('google')} variant="outline" className="w-full h-12 rounded-xl glass border-white/10 text-white font-bold gap-3">
+              <Image src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width={18} height={18} alt="Google" />
+              Google Login
+            </Button>
+            <Button onClick={() => handleSocialLogin('microsoft')} variant="outline" className="w-full h-12 rounded-xl glass border-white/10 text-white font-bold gap-3">
+              <Smartphone className="w-4 h-4 text-blue-400" />
+              Microsoft Login
+            </Button>
+          </TabsContent>
+
+          <TabsContent value="email" className="animate-in fade-in slide-in-from-bottom-2">
+            <form onSubmit={handleEmailAuth} className="space-y-3 text-left">
+              <div className="relative">
+                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input 
+                  type="email" 
+                  placeholder="Email" 
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="h-12 glass border-white/5 pl-12 rounded-xl text-white"
+                  required
+                />
+              </div>
+              <div className="relative">
+                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input 
+                  type="password" 
+                  placeholder="Password" 
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="h-12 glass border-white/5 pl-12 rounded-xl text-white"
+                  required
+                />
+              </div>
+              <Button type="submit" disabled={authLoading} className="w-full h-12 rounded-xl gradient-primary font-bold uppercase text-[10px]">
+                {isRegistering ? 'Create Account' : 'Sign In'}
+              </Button>
+              <button 
+                type="button"
+                onClick={() => setIsRegistering(!isRegistering)}
+                className="w-full text-[9px] uppercase font-bold text-primary tracking-widest hover:underline mt-2 text-center"
+              >
+                {isRegistering ? 'Already have account? Sign In' : 'Need an account? Sign Up'}
+              </button>
+            </form>
+          </TabsContent>
+
+          <TabsContent value="phone" className="animate-in fade-in slide-in-from-bottom-2">
+            <form onSubmit={handlePhoneAuth} className="space-y-3 text-left">
+              <div className="relative">
+                <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input 
+                  type="tel" 
+                  placeholder="+91 00000 00000" 
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  className="h-12 glass border-white/5 pl-12 rounded-xl text-white"
+                  required
+                />
+              </div>
+              
+              {isOtpSent && (
+                <Input 
+                  placeholder="6-digit OTP" 
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value)}
+                  className="h-12 glass border-accent/20 rounded-xl text-white text-center text-xl tracking-[0.5em]"
+                  maxLength={6}
+                  required
+                />
+              )}
+
+              <div id="recaptcha-container"></div>
+
+              <Button type="submit" disabled={authLoading} className="w-full h-12 rounded-xl gradient-primary font-bold uppercase text-[10px]">
+                {isOtpSent ? 'Verify OTP' : 'Send OTP'}
+              </Button>
+            </form>
+          </TabsContent>
+        </Tabs>
       </div>
 
-      <p className="mt-12 text-[10px] text-muted-foreground uppercase font-black tracking-[0.2em]">Secure Cloud Sync Enabled</p>
+      <p className="mt-12 text-[9px] text-muted-foreground uppercase font-black tracking-[0.2em]">Secure Cloud Demo Sync</p>
     </div>
   );
 }
