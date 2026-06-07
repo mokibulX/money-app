@@ -11,15 +11,26 @@ import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 export const FirebaseClientProvider: React.FC<{
   children: React.ReactNode;
 }> = ({ children }) => {
-  const { firebaseApp, firestore, auth } = useMemo(() => {
+  // Use useMemo to ensure Firebase is only initialized once on the client
+  // and we don't accidentally try to initialize it during SSR pre-render
+  const services = useMemo(() => {
+    // Only execute on client
+    if (typeof window === 'undefined') return { firebaseApp: null, firestore: null, auth: null };
+    
     const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
     const db = getFirestore(app);
     const authInstance = getAuth(app);
     return { firebaseApp: app, firestore: db, auth: authInstance };
   }, []);
 
+  if (!services.firebaseApp) return <>{children}</>;
+
   return (
-    <FirebaseProvider firebaseApp={firebaseApp} firestore={firestore} auth={auth}>
+    <FirebaseProvider 
+      firebaseApp={services.firebaseApp} 
+      firestore={services.firestore!} 
+      auth={services.auth!}
+    >
       <FirebaseErrorListener />
       {children}
     </FirebaseProvider>

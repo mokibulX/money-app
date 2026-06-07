@@ -88,21 +88,23 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const goal = useMemo(() => profileData || DEFAULT_GOAL, [profileData]);
   const isLoaded = !authLoading && (!user || (!profileLoading && !transactionsLoading));
 
+  // Theme Management Effect
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+
     const applyTheme = () => {
       const theme = goal.settings?.theme || 'system';
       const root = window.document.documentElement;
       
-      root.classList.remove('light', 'dark');
+      root.classList.remove('light', 'dark', 'theme-colorful');
 
       if (theme === 'system') {
-        const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        root.classList.add(systemTheme);
-        // Add a colorful class for system mode to enable vibrant gradients
+        const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        root.classList.add(isDark ? 'dark' : 'light');
+        // System mode triggers the 'colorful' experience
         root.classList.add('theme-colorful');
       } else {
         root.classList.add(theme);
-        root.classList.remove('theme-colorful');
       }
     };
 
