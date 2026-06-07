@@ -1,0 +1,53 @@
+
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Stores user financial goals and settings.",
+      "type": "object",
+      "properties": {
+        "monthlyIncome": { "type": "number" },
+        "monthlyGoalSaving": { "type": "number" },
+        "currencySymbol": { "type": "string" },
+        "language": { "type": "string" },
+        "settings": {
+          "type": "object",
+          "properties": {
+            "notificationsEnabled": { "type": "boolean" },
+            "dailyReminder": { "type": "boolean" },
+            "privacyMode": { "type": "boolean" },
+            "biometricEnabled": { "type": "boolean" },
+            "theme": { "type": "string", "enum": ["light", "dark", "system"] }
+          }
+        }
+      }
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Financial transaction record.",
+      "type": "object",
+      "properties": {
+        "amount": { "type": "number" },
+        "type": { "type": "string", "enum": ["income", "expense"] },
+        "category": { "type": "string" },
+        "date": { "type": "string", "format": "date" },
+        "notes": { "type": "string" },
+        "userId": { "type": "string" }
+      },
+      "required": ["amount", "type", "category", "date", "userId"]
+    }
+  },
+  "auth": {
+    "providers": ["google.com", "microsoft.com"]
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User specific goals and settings."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": "Transaction",
+      "description": "User's financial transactions."
+    }
+  }
+}

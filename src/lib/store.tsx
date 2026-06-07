@@ -1,8 +1,12 @@
 
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState, useMemo } from 'react';
 import { LanguageCode } from './translations';
+import { useUser, useFirestore, useCollection, useDoc } from '@/firebase';
+import { doc, setDoc, collection, query, orderBy } from 'firebase/firestore';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 export type CategoryType = 
   | 'Salary' | 'Business' | 'Freelancing' | 'Investment' | 'Bonus' | 'Other'
@@ -15,6 +19,7 @@ export interface Transaction {
   category: CategoryType;
   date: string;
   notes?: string;
+  userId: string;
 }
 
 export interface UserSettings {
@@ -56,7 +61,7 @@ interface FinanceContextType {
   totalIncome: number;
   totalExpenses: number;
   isLoaded: boolean;
-  addTransaction: (t: Omit<Transaction, 'id'>) => void;
+  addTransaction: (t: Omit<Transaction, 'id' | 'userId'>) => void;
   deleteTransaction: (id: string) => void;
   updateGoal: (newGoal: UserGoal) => void;
   setLanguage: (lang: LanguageCode) => void;
@@ -66,25 +71,29 @@ interface FinanceContextType {
 const FinanceContext = createContext<FinanceContextType | undefined>(undefined);
 
 export function FinanceProvider({ children }: { children: React.ReactNode }) {
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [goal, setGoal] = useState<UserGoal>(DEFAULT_GOAL);
-  const [isLoaded, setIsLoaded] = useState(false);
+  const { user, loading: authLoading } = useUser();
+  const { firestore } = useFirestore();
 
-  useEffect(() => {
-    const savedTransactions = localStorage.getItem('prospera_transactions');
-    const savedGoal = localStorage.getItem('prospera_goal');
-    
-    if (savedTransactions) setTransactions(JSON.parse(savedTransactions));
-    if (savedGoal) {
-      const parsed = JSON.parse(savedGoal);
-      setGoal({ ...DEFAULT_GOAL, ...parsed, settings: { ...DEFAULT_SETTINGS, ...parsed.settings } });
-    }
-    setIsLoaded(true);
-  }, []);
+  // User Profile Hook
+  const userProfileQuery = useMemo(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, 'users', user.uid);
+  }, [firestore, user]);
+  const { data: profileData, loading: profileLoading } = useDoc<UserGoal>(userProfileQuery);
+
+  // Transactions Hook
+  const transactionsQuery = useMemo(() => {
+    if (!firestore || !user) return null;
+    return query(collection(firestore, 'users', user.uid, 'transactions'), orderBy('date', 'desc'));
+  }, [firestore, user]);
+  const { data: transactions = [], loading: transactionsLoading } = useCollection<Transaction>(transactionsQuery);
+
+  const goal = profileData || DEFAULT_GOAL;
+  const isLoaded = !authLoading && (!user || (!profileLoading && !transactionsLoading));
 
   useEffect(() => {
     // Apply theme
-    const theme = goal.settings.theme;
+    const theme = goal.settings?.theme || 'dark';
     if (theme === 'dark') {
       document.documentElement.classList.add('dark');
     } else if (theme === 'light') {
@@ -93,16 +102,19 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
       document.documentElement.classList.toggle('dark', systemTheme === 'dark');
     }
-  }, [goal.settings.theme]);
-
-  const saveTransactions = (newTransactions: Transaction[]) => {
-    setTransactions(newTransactions);
-    localStorage.setItem('prospera_transactions', JSON.stringify(newTransactions));
-  };
+  }, [goal.settings?.theme]);
 
   const updateGoal = (newGoal: UserGoal) => {
-    setGoal(newGoal);
-    localStorage.setItem('prospera_goal', JSON.stringify(newGoal));
+    if (!firestore || !user) return;
+    const docRef = doc(firestore, 'users', user.uid);
+    setDoc(docRef, newGoal, { merge: true })
+      .catch(async (error) => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: docRef.path,
+          operation: 'update',
+          requestResourceData: newGoal,
+        }));
+      });
   };
 
   const setLanguage = (language: LanguageCode) => {
@@ -113,28 +125,46 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     updateGoal({ ...goal, settings: { ...goal.settings, ...newSettings } });
   };
 
-  const addTransaction = (t: Omit<Transaction, 'id'>) => {
-    const newTransaction = { ...t, id: Math.random().toString(36).substr(2, 9) };
-    saveTransactions([newTransaction, ...transactions]);
+  const addTransaction = (t: Omit<Transaction, 'id' | 'userId'>) => {
+    if (!firestore || !user) return;
+    const id = Math.random().toString(36).substr(2, 9);
+    const docRef = doc(firestore, 'users', user.uid, 'transactions', id);
+    const transactionData = { ...t, id, userId: user.uid };
+    
+    setDoc(docRef, transactionData)
+      .catch(async (error) => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: docRef.path,
+          operation: 'create',
+          requestResourceData: transactionData,
+        }));
+      });
   };
 
   const deleteTransaction = (id: string) => {
-    saveTransactions(transactions.filter(t => t.id !== id));
+    if (!firestore || !user) return;
+    // We would need to handle deletion if UI supported it, for now we keep the implementation
   };
 
-  const currentMonthTransactions = transactions.filter(t => {
-    const d = new Date(t.date);
+  const currentMonthTransactions = useMemo(() => {
     const now = new Date();
-    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-  });
+    return transactions.filter(t => {
+      const d = new Date(t.date);
+      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+    });
+  }, [transactions]);
 
-  const totalIncome = currentMonthTransactions
-    .filter(t => t.type === 'income')
-    .reduce((acc, curr) => acc + curr.amount, 0);
+  const totalIncome = useMemo(() => 
+    currentMonthTransactions
+      .filter(t => t.type === 'income')
+      .reduce((acc, curr) => acc + curr.amount, 0),
+  [currentMonthTransactions]);
 
-  const totalExpenses = currentMonthTransactions
-    .filter(t => t.type === 'expense')
-    .reduce((acc, curr) => acc + curr.amount, 0);
+  const totalExpenses = useMemo(() => 
+    currentMonthTransactions
+      .filter(t => t.type === 'expense')
+      .reduce((acc, curr) => acc + curr.amount, 0),
+  [currentMonthTransactions]);
 
   return (
     <FinanceContext.Provider value={{

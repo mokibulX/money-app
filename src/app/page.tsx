@@ -1,7 +1,10 @@
 
 "use client";
 
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { useFinance } from '@/lib/store';
+import { useUser } from '@/firebase';
 import { BottomNav } from '@/components/layout/BottomNav';
 import { AIAdvisorCard } from '@/components/dashboard/AIAdvisorCard';
 import { SummaryCards } from '@/components/dashboard/SummaryCards';
@@ -13,12 +16,21 @@ import Image from 'next/image';
 
 export default function Home() {
   const { isLoaded, currentMonthTransactions, goal } = useFinance();
+  const { user, loading: authLoading } = useUser();
+  const router = useRouter();
+  
   const logo = PlaceHolderImages.find(img => img.id === 'app-logo');
   const avatar = PlaceHolderImages.find(img => img.id === 'user-avatar');
 
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.push('/login');
+    }
+  }, [user, authLoading, router]);
+
   const t = translations[goal.language || 'en'];
 
-  if (!isLoaded) {
+  if (authLoading || !isLoaded || !user) {
     return (
       <div className="p-6 space-y-8 animate-in fade-in duration-500">
         <header className="flex justify-between items-center mb-8">
@@ -72,7 +84,15 @@ export default function Home() {
             </div>
           </div>
           <div className="w-12 h-12 rounded-full border border-white/10 glass flex items-center justify-center overflow-hidden ring-1 ring-white/5 shadow-inner">
-            {avatar && (
+            {user.photoURL ? (
+              <Image 
+                src={user.photoURL} 
+                alt="User Avatar" 
+                width={48} 
+                height={48} 
+                className="w-full h-full object-cover"
+              />
+            ) : avatar && (
               <Image 
                 src={avatar.imageUrl} 
                 alt={avatar.description} 
