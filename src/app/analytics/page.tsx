@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useFinanceStore } from '@/lib/store';
@@ -6,11 +7,13 @@ import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend, BarChart, Bar
 } from 'recharts';
-import { TrendingUp, TrendingDown, Target, Wallet } from 'lucide-react';
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay } from 'date-fns';
+import { format, startOfMonth, eachDayOfInterval, isSameDay } from 'date-fns';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
+import Image from 'next/image';
 
 export default function Analytics() {
-  const { currentMonthTransactions, goal, totalExpenses, totalIncome } = useFinanceStore();
+  const { currentMonthTransactions, totalExpenses, totalIncome } = useFinanceStore();
+  const logo = PlaceHolderImages.find(img => img.id === 'app-logo');
 
   // Prepare Area Chart Data (Daily Spending)
   const daysInMonth = eachDayOfInterval({
@@ -42,17 +45,31 @@ export default function Analytics() {
 
   return (
     <div className="min-h-screen bg-background p-6 pb-32">
-      <header className="mb-8">
-        <h1 className="text-3xl font-headline font-bold text-white">FinSight <span className="text-accent">Analytics</span></h1>
-        <p className="text-sm text-muted-foreground font-medium">{format(new Date(), 'MMMM yyyy')} overview</p>
+      <header className="flex items-center gap-3 mb-8">
+        <div className="w-10 h-10 relative glass rounded-lg flex items-center justify-center p-1 border-white/10">
+          {logo && (
+            <Image 
+              src={logo.imageUrl} 
+              alt={logo.description} 
+              width={32} 
+              height={32} 
+              data-ai-hint={logo.imageHint}
+              className="object-contain"
+            />
+          )}
+        </div>
+        <div>
+          <h1 className="text-2xl font-headline font-bold text-white leading-none">FinSight <span className="text-accent">Analytics</span></h1>
+          <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-1">{format(new Date(), 'MMMM yyyy')} overview</p>
+        </div>
       </header>
 
       <div className="space-y-8">
         {/* Spending Trend */}
         <section className="glass rounded-3xl p-6">
           <div className="flex justify-between items-center mb-6">
-            <h3 className="font-headline font-bold text-white">Spending Trend</h3>
-            <div className="px-2 py-1 glass rounded-lg text-[10px] font-bold text-primary uppercase">Daily View</div>
+            <h3 className="font-headline font-bold text-white text-sm uppercase tracking-wider">Spending Trend</h3>
+            <div className="px-2 py-1 glass rounded-lg text-[9px] font-bold text-primary uppercase tracking-tighter">Current Month</div>
           </div>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -92,7 +109,7 @@ export default function Analytics() {
         {/* Category Breakdown */}
         <div className="grid grid-cols-1 gap-8">
           <section className="glass rounded-3xl p-6">
-            <h3 className="font-headline font-bold text-white mb-6">Category Distribution</h3>
+            <h3 className="font-headline font-bold text-white text-sm uppercase tracking-wider mb-6">Category Distribution</h3>
             {pieData.length > 0 ? (
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
@@ -124,7 +141,7 @@ export default function Analytics() {
 
           {/* Income vs Expenses Bar Chart */}
           <section className="glass rounded-3xl p-6">
-            <h3 className="font-headline font-bold text-white mb-6">Balance Snapshot</h3>
+            <h3 className="font-headline font-bold text-white text-sm uppercase tracking-wider mb-6">Balance Snapshot</h3>
             <div className="h-48 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={[{ name: 'Month Total', income: totalIncome, expenses: totalExpenses }]}>

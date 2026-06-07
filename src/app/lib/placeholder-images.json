@@ -1,0 +1,17 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "app-logo",
+      "description": "Smart Expense Planner Logo with wallet and rupee coin",
+      "imageUrl": "https://picsum.photos/seed/smart-wallet/400/400",
+      "imageHint": "wallet logo"
+    },
+    {
+      "id": "user-avatar",
+      "description": "Premium user avatar",
+      "imageUrl": "https://picsum.photos/seed/prospera-user/200/200",
+      "imageHint": "person avatar"
+    }
+  ]
+}

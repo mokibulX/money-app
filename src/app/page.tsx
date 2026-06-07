@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useFinanceStore } from '@/lib/store';
@@ -6,29 +7,35 @@ import { AIAdvisorCard } from '@/components/dashboard/AIAdvisorCard';
 import { SummaryCards } from '@/components/dashboard/SummaryCards';
 import { TransactionList } from '@/components/transactions/TransactionList';
 import { Skeleton } from '@/components/ui/skeleton';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
+import Image from 'next/image';
 
 export default function Home() {
-  const { isLoaded, goal, totalExpenses, currentMonthTransactions } = useFinanceStore();
+  const { isLoaded, currentMonthTransactions } = useFinanceStore();
+  const logo = PlaceHolderImages.find(img => img.id === 'app-logo');
+  const avatar = PlaceHolderImages.find(img => img.id === 'user-avatar');
 
   if (!isLoaded) {
     return (
       <div className="p-6 space-y-8 animate-in fade-in duration-500">
         <header className="flex justify-between items-center mb-8">
-          <div>
-            <Skeleton className="h-4 w-24 mb-2" />
-            <Skeleton className="h-8 w-40" />
+          <div className="flex items-center gap-3">
+            <Skeleton className="h-12 w-12 rounded-xl" />
+            <div>
+              <Skeleton className="h-3 w-16 mb-1" />
+              <Skeleton className="h-6 w-32" />
+            </div>
           </div>
-          <Skeleton className="h-10 w-10 rounded-full" />
+          <Skeleton className="h-12 w-12 rounded-full" />
         </header>
         <div className="grid grid-cols-2 gap-4">
-          <Skeleton className="h-32 rounded-2xl" />
-          <Skeleton className="h-32 rounded-2xl" />
+          <Skeleton className="h-32 rounded-3xl" />
+          <Skeleton className="h-32 rounded-3xl" />
         </div>
-        <Skeleton className="h-48 rounded-2xl" />
+        <Skeleton className="h-48 rounded-3xl" />
         <div className="space-y-4">
-          <Skeleton className="h-12 w-full" />
-          <Skeleton className="h-12 w-full" />
-          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-20 w-full rounded-2xl" />
+          <Skeleton className="h-20 w-full rounded-2xl" />
         </div>
       </div>
     );
@@ -42,16 +49,35 @@ export default function Home() {
 
       <div className="p-6 pb-32 space-y-8 relative z-10">
         <header className="flex justify-between items-center">
-          <div>
-            <p className="text-muted-foreground text-sm font-medium tracking-tight">Welcome back,</p>
-            <h1 className="text-3xl font-headline font-bold text-foreground">Prospera <span className="text-primary">AI</span></h1>
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 relative glass rounded-xl flex items-center justify-center p-1 border-white/10">
+              {logo && (
+                <Image 
+                  src={logo.imageUrl} 
+                  alt={logo.description} 
+                  width={40} 
+                  height={40} 
+                  data-ai-hint={logo.imageHint}
+                  className="object-contain"
+                />
+              )}
+            </div>
+            <div>
+              <p className="text-muted-foreground text-[10px] uppercase font-bold tracking-widest leading-none mb-1">Welcome back,</p>
+              <h1 className="text-xl font-headline font-bold text-white leading-none">Smart <span className="text-primary">Expense</span></h1>
+            </div>
           </div>
           <div className="w-12 h-12 rounded-full border border-white/10 glass flex items-center justify-center overflow-hidden">
-            <img 
-              src="https://picsum.photos/seed/prospera/200" 
-              alt="Avatar" 
-              className="w-full h-full object-cover"
-            />
+            {avatar && (
+              <Image 
+                src={avatar.imageUrl} 
+                alt={avatar.description} 
+                width={48} 
+                height={48} 
+                data-ai-hint={avatar.imageHint}
+                className="w-full h-full object-cover"
+              />
+            )}
           </div>
         </header>
 
@@ -61,8 +87,8 @@ export default function Home() {
 
         <section className="space-y-4">
           <div className="flex justify-between items-end">
-            <h2 className="text-xl font-headline font-semibold">Recent Activity</h2>
-            <button className="text-primary text-sm font-medium hover:underline">See all</button>
+            <h2 className="text-lg font-headline font-semibold">Recent Activity</h2>
+            <button className="text-primary text-xs font-bold uppercase tracking-widest hover:underline">View All</button>
           </div>
           <TransactionList transactions={currentMonthTransactions.slice(0, 5)} />
         </section>
