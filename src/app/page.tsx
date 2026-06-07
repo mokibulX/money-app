@@ -1,18 +1,22 @@
+
 "use client";
 
-import { useFinanceStore } from '@/lib/store';
+import { useFinance } from '@/lib/store';
 import { BottomNav } from '@/components/layout/BottomNav';
 import { AIAdvisorCard } from '@/components/dashboard/AIAdvisorCard';
 import { SummaryCards } from '@/components/dashboard/SummaryCards';
 import { TransactionList } from '@/components/transactions/TransactionList';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { translations } from '@/lib/translations';
 import Image from 'next/image';
 
 export default function Home() {
-  const { isLoaded, currentMonthTransactions } = useFinanceStore();
+  const { isLoaded, currentMonthTransactions, goal } = useFinance();
   const logo = PlaceHolderImages.find(img => img.id === 'app-logo');
   const avatar = PlaceHolderImages.find(img => img.id === 'user-avatar');
+
+  const t = translations[goal.language || 'en'];
 
   if (!isLoaded) {
     return (
@@ -63,8 +67,8 @@ export default function Home() {
               )}
             </div>
             <div>
-              <p className="text-muted-foreground text-[10px] uppercase font-bold tracking-widest leading-none mb-1">Welcome back,</p>
-              <h1 className="text-xl font-headline font-bold text-white leading-none">Smart <span className="text-primary">Expense</span></h1>
+              <p className="text-muted-foreground text-[10px] uppercase font-bold tracking-widest leading-none mb-1">{t.welcome}</p>
+              <h1 className="text-xl font-headline font-bold text-white leading-none">{t.smartExpense.split(' ')[0]} <span className="text-primary">{t.smartExpense.split(' ')[1] || ''}</span></h1>
             </div>
           </div>
           <div className="w-12 h-12 rounded-full border border-white/10 glass flex items-center justify-center overflow-hidden ring-1 ring-white/5 shadow-inner">
@@ -87,8 +91,8 @@ export default function Home() {
 
         <section className="space-y-4">
           <div className="flex justify-between items-end">
-            <h2 className="text-lg font-headline font-semibold">Recent Activity</h2>
-            <button className="text-primary text-xs font-bold uppercase tracking-widest hover:underline">View All</button>
+            <h2 className="text-lg font-headline font-semibold">{t.recentActivity}</h2>
+            <button className="text-primary text-xs font-bold uppercase tracking-widest hover:underline">{t.viewAll}</button>
           </div>
           <TransactionList transactions={currentMonthTransactions.slice(0, 5)} />
         </section>

@@ -1,10 +1,11 @@
+
 "use client";
 
 import { Transaction } from '@/lib/store';
 import { 
   ArrowUpRight, ArrowDownLeft, Utensils, Car, ShoppingBag, 
   Gamepad2, Home, Zap, Globe, GraduationCap, Stethoscope, Briefcase, 
-  Wallet, TrendingUp, HelpCircle 
+  Wallet, TrendingUp, HelpCircle, History 
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -66,7 +67,9 @@ export function TransactionList({ transactions }: TransactionListProps) {
               </div>
               <div>
                 <h4 className="font-headline font-bold text-white text-sm">{t.category}</h4>
-                <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wider">{format(new Date(t.date), 'MMM dd, yyyy')}</p>
+                <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wider">
+                  {t.date ? format(new Date(t.date), 'MMM dd, yyyy') : 'N/A'}
+                </p>
               </div>
             </div>
             <div className="text-right">
@@ -86,5 +89,3 @@ export function TransactionList({ transactions }: TransactionListProps) {
     </div>
   );
 }
-
-import { History } from 'lucide-react';

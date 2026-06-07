@@ -1,19 +1,24 @@
+
 "use client";
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Home, PieChart, History, User, PlusCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useFinance } from '@/lib/store';
+import { translations } from '@/lib/translations';
 
 export function BottomNav() {
   const pathname = usePathname();
+  const { goal } = useFinance();
+  const t = translations[goal.language || 'en'];
 
   const navItems = [
-    { label: 'Home', icon: Home, href: '/' },
-    { label: 'Analytics', icon: PieChart, href: '/analytics' },
-    { label: 'Add', icon: PlusCircle, href: '/add', isFab: true },
-    { label: 'History', icon: History, href: '/transactions' },
-    { label: 'Profile', icon: User, href: '/profile' },
+    { label: t.home || 'Home', icon: Home, href: '/' },
+    { label: t.analytics || 'Analytics', icon: PieChart, href: '/analytics' },
+    { label: t.add || 'Add', icon: PlusCircle, href: '/add', isFab: true },
+    { label: t.history || 'History', icon: History, href: '/transactions' },
+    { label: t.profile || 'Profile', icon: User, href: '/profile' },
   ];
 
   return (

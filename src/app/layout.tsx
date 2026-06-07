@@ -1,6 +1,8 @@
+
 import type {Metadata, Viewport} from 'next';
 import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
+import { FinanceProvider } from '@/lib/store';
 
 export const metadata: Metadata = {
   title: 'Prospera AI | Smart Expense Planner',
@@ -37,10 +39,12 @@ export default function RootLayout({
         <link rel="manifest" href="/manifest.webmanifest" />
       </head>
       <body className="font-body antialiased bg-background overflow-x-hidden selection:bg-primary/20">
-        <main className="min-h-screen pb-24 max-w-lg mx-auto relative shadow-2xl shadow-primary/5 border-x border-border/50">
-          {children}
-        </main>
-        <Toaster />
+        <FinanceProvider>
+          <main className="min-h-screen pb-24 max-w-lg mx-auto relative shadow-2xl shadow-primary/5 border-x border-border/50">
+            {children}
+          </main>
+          <Toaster />
+        </FinanceProvider>
       </body>
     </html>
   );

@@ -1,12 +1,13 @@
 
 "use client";
 
-import { useFinanceStore } from '@/lib/store';
+import { useFinance } from '@/lib/store';
 import { Wallet, TrendingUp, TrendingDown, Target, Zap } from 'lucide-react';
 import { differenceInDays, endOfMonth, startOfToday } from 'date-fns';
+import { translations } from '@/lib/translations';
 
 export function SummaryCards() {
-  const { goal, totalExpenses, totalIncome } = useFinanceStore();
+  const { goal, totalExpenses, totalIncome } = useFinance();
   
   const today = startOfToday();
   const lastDay = endOfMonth(today);
@@ -17,16 +18,18 @@ export function SummaryCards() {
   const remainingBudget = availableForMonth - totalExpenses;
   const dailySafeLimit = Math.max(0, remainingBudget / remainingDays);
 
+  const t = translations[goal.language || 'en'];
+
   const cards = [
     {
-      label: 'Total Balance',
+      label: t.totalBalance,
       value: balance,
       icon: Wallet,
       color: 'primary',
       bg: 'bg-primary/10'
     },
     {
-      label: 'Daily Safe Limit',
+      label: t.dailyLimit,
       value: dailySafeLimit,
       icon: Zap,
       color: 'yellow',
@@ -34,14 +37,14 @@ export function SummaryCards() {
       highlight: true
     },
     {
-      label: 'Remaining Budget',
+      label: t.remainingBudget,
       value: remainingBudget,
       icon: Target,
       color: 'accent',
       bg: 'bg-accent/10'
     },
     {
-      label: 'Monthly Expenses',
+      label: t.monthlyExpenses,
       value: totalExpenses,
       icon: TrendingDown,
       color: 'red',
@@ -63,7 +66,7 @@ export function SummaryCards() {
             <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">{card.label}</p>
             <p className={`text-lg font-headline font-bold ${card.highlight ? 'text-yellow-400' : ''}`}>
               {goal.currencySymbol}{Math.floor(card.value).toLocaleString()}
-              {card.value < 0 && <span className="text-[10px] ml-1 text-red-400 opacity-80 block">OVER BUDGET</span>}
+              {card.value < 0 && <span className="text-[10px] ml-1 text-red-400 opacity-80 block">{t.overBudget}</span>}
             </p>
           </div>
         </div>
