@@ -17,6 +17,7 @@ export const FirebaseClientProvider: React.FC<{
     // Only execute on client
     if (typeof window === 'undefined') return { firebaseApp: null, firestore: null, auth: null };
     
+    // Check if any Firebase app is already initialized
     const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
     const db = getFirestore(app);
     const authInstance = getAuth(app);

@@ -161,7 +161,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
 
   const deleteTransaction = (id: string) => {
     if (!firestore || !user) return;
-    // Implementation for deletion if needed
+    // Deletion would go here
   };
 
   const currentMonthTransactions = useMemo(() => {
