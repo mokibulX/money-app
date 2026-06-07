@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * @fileOverview Barrel file for Firebase functionality.
+ * Marks the module as client-side to prevent server-side execution of Firebase SDK.
+ */
+
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getFirestore, Firestore } from 'firebase/firestore';
 import { getAuth, Auth } from 'firebase/auth';
