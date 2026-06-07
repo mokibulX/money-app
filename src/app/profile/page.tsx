@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -10,7 +9,7 @@ import { BottomNav } from '@/components/layout/BottomNav';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Settings, Shield, Bell, LogOut, Save, Target, Languages, Sun, Moon, Smartphone } from 'lucide-react';
+import { Settings, Shield, Bell, LogOut, Save, Target, Languages, Sun, Moon, Smartphone, Sparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { translations, languages, LanguageCode } from '@/lib/translations';
@@ -64,7 +63,7 @@ export default function Profile() {
   return (
     <div className="min-h-screen bg-background p-6 pb-32">
       <header className="mb-10 flex flex-col items-center">
-        <div className="w-16 h-16 relative glass rounded-2xl flex items-center justify-center p-2 border-white/10 mb-6">
+        <div className="w-16 h-16 relative glass rounded-2xl flex items-center justify-center p-2 border-primary/20 mb-6 shadow-xl shadow-primary/10">
           {logo && (
             <Image 
               src={logo.imageUrl} 
@@ -76,7 +75,7 @@ export default function Profile() {
             />
           )}
         </div>
-        <div className="w-24 h-24 rounded-full gradient-primary p-1 mb-4">
+        <div className="w-24 h-24 rounded-full gradient-primary p-1 mb-4 shadow-2xl shadow-primary/20">
           <div className="w-full h-full rounded-full bg-background flex items-center justify-center overflow-hidden border-2 border-background">
              {user?.photoURL ? (
                <Image 
@@ -98,14 +97,14 @@ export default function Profile() {
              )}
           </div>
         </div>
-        <h1 className="text-2xl font-headline font-bold text-white leading-none">{user?.displayName || "Alex Prosper"}</h1>
+        <h1 className="text-2xl font-headline font-bold text-foreground leading-none">{user?.displayName || "Prospera User"}</h1>
         <p className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground mt-2">{user?.email}</p>
       </header>
 
       <div className="space-y-6">
         {/* Strategy Section */}
-        <section className="glass rounded-3xl p-6 border-t border-white/5 shadow-xl">
-          <h3 className="font-headline font-bold text-white text-sm uppercase tracking-wider mb-6 flex items-center gap-2">
+        <section className="glass rounded-3xl p-6 border-t border-border shadow-xl">
+          <h3 className="font-headline font-bold text-foreground text-sm uppercase tracking-wider mb-6 flex items-center gap-2">
             <Target className="w-4 h-4 text-primary" /> {t.monthlyStrategy}
           </h3>
           <div className="space-y-4">
@@ -115,7 +114,7 @@ export default function Profile() {
                 type="number" 
                 value={income} 
                 onChange={(e) => setIncome(e.target.value)}
-                className="glass border-white/5 h-12 rounded-xl px-4 font-headline font-bold text-white"
+                className="glass border-border h-12 rounded-xl px-4 font-headline font-bold text-foreground"
               />
             </div>
             <div className="space-y-2">
@@ -124,10 +123,10 @@ export default function Profile() {
                 type="number" 
                 value={savings} 
                 onChange={(e) => setSavings(e.target.value)}
-                className="glass border-white/5 h-12 rounded-xl px-4 font-headline font-bold text-accent"
+                className="glass border-border h-12 rounded-xl px-4 font-headline font-bold text-accent"
               />
             </div>
-            <Button onClick={handleSaveGoals} className="w-full h-14 rounded-xl gradient-primary text-background font-black uppercase tracking-widest text-xs mt-2">
+            <Button onClick={handleSaveGoals} className="w-full h-14 rounded-xl gradient-primary text-primary-foreground font-black uppercase tracking-widest text-xs mt-2 shadow-lg shadow-primary/20">
               <Save className="w-4 h-4 mr-2" /> {t.updateTargets}
             </Button>
           </div>
@@ -139,18 +138,18 @@ export default function Profile() {
           <AccordionItem value="language" className="glass rounded-2xl border-none px-4">
             <AccordionTrigger className="hover:no-underline py-4">
               <div className="flex items-center gap-4">
-                <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
                   <Languages className="w-5 h-5 text-primary" />
                 </div>
-                <span className="font-headline font-bold text-sm text-white">{t.language}</span>
+                <span className="font-headline font-bold text-sm text-foreground">{t.language}</span>
               </div>
             </AccordionTrigger>
             <AccordionContent className="pb-4">
               <Select value={goal.language} onValueChange={(val) => setLanguage(val as LanguageCode)}>
-                <SelectTrigger className="glass border-white/5 h-12 rounded-xl px-4 font-headline font-bold text-white">
+                <SelectTrigger className="glass border-border h-12 rounded-xl px-4 font-headline font-bold text-foreground">
                   <SelectValue placeholder="Select Language" />
                 </SelectTrigger>
-                <SelectContent className="glass-darker border-white/10 text-white">
+                <SelectContent className="glass-darker border-border text-foreground">
                   {languages.map((lang) => (
                     <SelectItem key={lang.code} value={lang.code}>{lang.name}</SelectItem>
                   ))}
@@ -163,18 +162,49 @@ export default function Profile() {
           <AccordionItem value="notifications" className="glass rounded-2xl border-none px-4">
             <AccordionTrigger className="hover:no-underline py-4">
               <div className="flex items-center gap-4">
-                <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center">
-                  <Bell className="w-5 h-5 text-yellow-400" />
+                <div className="w-10 h-10 rounded-xl bg-yellow-400/10 flex items-center justify-center">
+                  <Bell className="w-5 h-5 text-yellow-500" />
                 </div>
-                <span className="font-headline font-bold text-sm text-white">Notifications</span>
+                <span className="font-headline font-bold text-sm text-foreground">Notifications</span>
               </div>
             </AccordionTrigger>
             <AccordionContent className="pb-4 space-y-4">
-              <div className="flex items-center justify-between">
-                <Label className="text-sm">Budget Alerts</Label>
+              <div className="flex items-center justify-between p-2 rounded-xl hover:bg-muted/50 transition-colors">
+                <Label className="text-sm font-medium">Budget Alerts</Label>
                 <Switch 
                   checked={goal.settings?.notificationsEnabled} 
                   onCheckedChange={(val) => updateSettings({ notificationsEnabled: val })} 
+                />
+              </div>
+              <div className="flex items-center justify-between p-2 rounded-xl hover:bg-muted/50 transition-colors">
+                <Label className="text-sm font-medium">Daily Reminders</Label>
+                <Switch 
+                  checked={goal.settings?.dailyReminder} 
+                  onCheckedChange={(val) => updateSettings({ dailyReminder: val })} 
+                />
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+
+          {/* Security */}
+          <AccordionItem value="security" className="glass rounded-2xl border-none px-4">
+            <AccordionTrigger className="hover:no-underline py-4">
+              <div className="flex items-center gap-4">
+                <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center">
+                  <Shield className="w-5 h-5 text-accent" />
+                </div>
+                <span className="font-headline font-bold text-sm text-foreground">Security</span>
+              </div>
+            </AccordionTrigger>
+            <AccordionContent className="pb-4 space-y-4">
+              <div className="flex items-center justify-between p-2 rounded-xl hover:bg-muted/50 transition-colors">
+                <div className="space-y-0.5">
+                  <Label className="text-sm font-medium">Privacy Mode</Label>
+                  <p className="text-[10px] text-muted-foreground">Blur sensitive numbers on dashboard</p>
+                </div>
+                <Switch 
+                  checked={goal.settings?.privacyMode} 
+                  onCheckedChange={(val) => updateSettings({ privacyMode: val })} 
                 />
               </div>
             </AccordionContent>
@@ -184,30 +214,30 @@ export default function Profile() {
           <AccordionItem value="appearance" className="glass rounded-2xl border-none px-4">
             <AccordionTrigger className="hover:no-underline py-4">
               <div className="flex items-center gap-4">
-                <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center">
-                  <Settings className="w-5 h-5 text-accent" />
+                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                  <Sun className="w-5 h-5 text-primary" />
                 </div>
-                <span className="font-headline font-bold text-sm text-white">Appearance</span>
+                <span className="font-headline font-bold text-sm text-foreground">Appearance</span>
               </div>
             </AccordionTrigger>
             <AccordionContent className="pb-4">
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-3 gap-3">
                 {[
                   { id: 'light', icon: Sun, label: 'Light' },
                   { id: 'dark', icon: Moon, label: 'Dark' },
-                  { id: 'system', icon: Smartphone, label: 'System' }
+                  { id: 'system', icon: Sparkles, label: 'System' }
                 ].map((mode) => (
                   <button
                     key={mode.id}
                     onClick={() => updateSettings({ theme: mode.id as any })}
-                    className={`flex flex-col items-center gap-2 p-3 rounded-xl border transition-all ${
+                    className={`flex flex-col items-center gap-3 p-4 rounded-2xl border transition-all duration-300 ${
                       goal.settings?.theme === mode.id 
-                        ? 'bg-primary/20 border-primary text-primary' 
-                        : 'glass border-white/5 text-muted-foreground'
+                        ? 'bg-primary/10 border-primary text-primary shadow-lg shadow-primary/10' 
+                        : 'glass border-border text-muted-foreground hover:bg-muted/50'
                     }`}
                   >
-                    <mode.icon className="w-5 h-5" />
-                    <span className="text-[10px] font-bold">{mode.label}</span>
+                    <mode.icon className={`w-6 h-6 ${goal.settings?.theme === mode.id ? 'animate-pulse-subtle' : ''}`} />
+                    <span className="text-[10px] font-black uppercase tracking-widest">{mode.label}</span>
                   </button>
                 ))}
               </div>
@@ -217,7 +247,7 @@ export default function Profile() {
 
         <button 
           onClick={handleSignOut}
-          className="w-full p-4 rounded-2xl border border-red-500/20 bg-red-500/5 text-red-400 font-headline font-bold flex items-center justify-center gap-2"
+          className="w-full p-4 rounded-2xl border border-destructive/20 bg-destructive/5 text-destructive font-headline font-bold flex items-center justify-center gap-2 hover:bg-destructive/10 transition-colors mt-8"
         >
           <LogOut className="w-5 h-5" /> {t.signOut}
         </button>

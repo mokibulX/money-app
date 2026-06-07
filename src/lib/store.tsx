@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, useMemo } from 'react';
@@ -43,7 +42,7 @@ const DEFAULT_SETTINGS: UserSettings = {
   dailyReminder: false,
   privacyMode: false,
   biometricEnabled: false,
-  theme: 'dark',
+  theme: 'system',
 };
 
 const DEFAULT_GOAL: UserGoal = {
@@ -88,20 +87,36 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   }, [firestore, user]);
   const { data: transactions = [], loading: transactionsLoading } = useCollection<Transaction>(transactionsQuery);
 
-  const goal = profileData || DEFAULT_GOAL;
+  const goal = useMemo(() => profileData || DEFAULT_GOAL, [profileData]);
   const isLoaded = !authLoading && (!user || (!profileLoading && !transactionsLoading));
 
   useEffect(() => {
-    // Apply theme
-    const theme = goal.settings?.theme || 'dark';
-    if (theme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else if (theme === 'light') {
-      document.documentElement.classList.remove('dark');
-    } else {
-      const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      document.documentElement.classList.toggle('dark', systemTheme === 'dark');
-    }
+    const applyTheme = () => {
+      const theme = goal.settings?.theme || 'system';
+      const root = window.document.documentElement;
+      
+      root.classList.remove('light', 'dark');
+
+      if (theme === 'system') {
+        const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        root.classList.add(systemTheme);
+      } else {
+        root.classList.add(theme);
+      }
+    };
+
+    applyTheme();
+
+    // Listen for system theme changes
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleChange = () => {
+      if (goal.settings?.theme === 'system') {
+        applyTheme();
+      }
+    };
+
+    mediaQuery.addEventListener('change', handleChange);
+    return () => mediaQuery.removeEventListener('change', handleChange);
   }, [goal.settings?.theme]);
 
   const updateGoal = (newGoal: UserGoal) => {
@@ -122,7 +137,8 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateSettings = (newSettings: Partial<UserSettings>) => {
-    updateGoal({ ...goal, settings: { ...goal.settings, ...newSettings } });
+    const updatedSettings = { ...goal.settings, ...newSettings };
+    updateGoal({ ...goal, settings: updatedSettings });
   };
 
   const addTransaction = (t: Omit<Transaction, 'id' | 'userId'>) => {
@@ -143,7 +159,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
 
   const deleteTransaction = (id: string) => {
     if (!firestore || !user) return;
-    // We would need to handle deletion if UI supported it, for now we keep the implementation
+    // Implementation for deletion if needed
   };
 
   const currentMonthTransactions = useMemo(() => {
