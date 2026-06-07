@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useFinanceStore } from '@/lib/store';
@@ -46,7 +45,7 @@ export default function Analytics() {
   return (
     <div className="min-h-screen bg-background p-6 pb-32">
       <header className="flex items-center gap-3 mb-8">
-        <div className="w-10 h-10 relative glass rounded-lg flex items-center justify-center p-1 border-white/10">
+        <div className="w-10 h-10 relative glass rounded-lg flex items-center justify-center p-1 border-white/10 shadow-lg shadow-primary/5">
           {logo && (
             <Image 
               src={logo.imageUrl} 

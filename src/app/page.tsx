@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useFinanceStore } from '@/lib/store';
@@ -50,7 +49,8 @@ export default function Home() {
       <div className="p-6 pb-32 space-y-8 relative z-10">
         <header className="flex justify-between items-center">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 relative glass rounded-xl flex items-center justify-center p-1 border-white/10">
+            <div className="w-12 h-12 relative glass rounded-xl flex items-center justify-center p-1 border-white/10 shadow-lg shadow-primary/10 ring-1 ring-white/10 overflow-hidden">
+              <div className="absolute inset-0 bg-gradient-to-br from-primary/20 to-transparent opacity-50" />
               {logo && (
                 <Image 
                   src={logo.imageUrl} 
@@ -58,7 +58,7 @@ export default function Home() {
                   width={40} 
                   height={40} 
                   data-ai-hint={logo.imageHint}
-                  className="object-contain"
+                  className="object-contain relative z-10"
                 />
               )}
             </div>
@@ -67,7 +67,7 @@ export default function Home() {
               <h1 className="text-xl font-headline font-bold text-white leading-none">Smart <span className="text-primary">Expense</span></h1>
             </div>
           </div>
-          <div className="w-12 h-12 rounded-full border border-white/10 glass flex items-center justify-center overflow-hidden">
+          <div className="w-12 h-12 rounded-full border border-white/10 glass flex items-center justify-center overflow-hidden ring-1 ring-white/5 shadow-inner">
             {avatar && (
               <Image 
                 src={avatar.imageUrl} 
