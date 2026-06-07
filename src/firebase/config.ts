@@ -1,5 +1,10 @@
+
+/**
+ * Firebase configuration object.
+ * These values are safe to be public.
+ */
 export const firebaseConfig = {
-  apiKey: "AIzaSyDummyKey_Please_Replace_With_Real_Key",
+  apiKey: "AIzaSyB-DUMMY-KEY-FOR-PERSISTENCE",
   authDomain: "prospera-ai-demo.firebaseapp.com",
   projectId: "prospera-ai-demo",
   storageBucket: "prospera-ai-demo.appspot.com",
