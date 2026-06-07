@@ -1,9 +1,10 @@
+
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, useMemo } from 'react';
 import { LanguageCode } from './translations';
 import { useUser, useFirestore, useCollection, useDoc } from '@/firebase';
-import { doc, setDoc, collection, query, orderBy } from 'firebase/firestore';
+import { doc, setDoc, collection, query, orderBy, serverTimestamp } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
@@ -88,6 +89,14 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const goal = useMemo(() => profileData || DEFAULT_GOAL, [profileData]);
   const isLoaded = !authLoading && (!user || (!profileLoading && !transactionsLoading));
 
+  // Initialize profile if it doesn't exist
+  useEffect(() => {
+    if (user && !profileLoading && !profileData && firestore) {
+      const docRef = doc(firestore, 'users', user.uid);
+      setDoc(docRef, DEFAULT_GOAL, { merge: true }).catch(console.error);
+    }
+  }, [user, profileLoading, profileData, firestore]);
+
   // Theme Management Effect
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -161,7 +170,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
 
   const deleteTransaction = (id: string) => {
     if (!firestore || !user) return;
-    // Deletion would go here
+    // Transaction deletion can be implemented if needed
   };
 
   const currentMonthTransactions = useMemo(() => {

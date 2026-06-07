@@ -38,7 +38,7 @@
     }
   },
   "auth": {
-    "providers": ["google.com", "microsoft.com"]
+    "providers": ["google.com", "microsoft.com", "password", "phone"]
   },
   "firestore": {
     "/users/{userId}": {
