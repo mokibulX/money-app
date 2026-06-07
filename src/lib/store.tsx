@@ -4,7 +4,7 @@
 import React, { createContext, useContext, useEffect, useState, useMemo } from 'react';
 import { LanguageCode } from './translations';
 import { useUser, useFirestore, useCollection, useDoc } from '@/firebase';
-import { doc, setDoc, collection, query, orderBy, writeBatch } from 'firebase/firestore';
+import { doc, setDoc, collection, query, orderBy } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
@@ -74,7 +74,6 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const { user, loading: authLoading } = useUser();
   const { firestore } = useFirestore();
 
-  // Firestore Data Fetching
   const userProfileQuery = useMemo(() => {
     if (!firestore || !user) return null;
     return doc(firestore, 'users', user.uid);
@@ -90,27 +89,27 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const goal = useMemo(() => profileData || DEFAULT_GOAL, [profileData]);
   const isLoaded = !authLoading && (!user || (!profileLoading && !transactionsLoading));
 
-  // Theme Logic
+  // Refined Theme Engine for "System = Colorful"
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
     const root = window.document.documentElement;
     const theme = goal.settings?.theme || 'system';
 
-    const updateClasses = (isDark: boolean) => {
+    const applyTheme = (isDark: boolean) => {
       root.classList.remove('light', 'dark', 'theme-colorful');
       if (theme === 'system') {
         root.classList.add(isDark ? 'dark' : 'light');
-        root.classList.add('theme-colorful'); // System mode is colorful
+        root.classList.add('theme-colorful'); // System always colorful
       } else {
         root.classList.add(theme);
       }
     };
 
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    updateClasses(mediaQuery.matches);
+    applyTheme(mediaQuery.matches);
 
-    const listener = (e: MediaQueryListEvent) => updateClasses(e.matches);
+    const listener = (e: MediaQueryListEvent) => applyTheme(e.matches);
     mediaQuery.addEventListener('change', listener);
     return () => mediaQuery.removeEventListener('change', listener);
   }, [goal.settings?.theme]);
@@ -154,7 +153,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteTransaction = (id: string) => {
-    // Delete logic can be added here
+    // Delete implementation if needed
   };
 
   const currentMonthTransactions = useMemo(() => {

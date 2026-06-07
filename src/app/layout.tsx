@@ -13,9 +13,6 @@ export const metadata: Metadata = {
     statusBarStyle: 'default',
     title: 'Prospera AI',
   },
-  formatDetection: {
-    telephone: false,
-  },
 };
 
 export const viewport: Viewport = {
@@ -37,12 +34,11 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-        <link rel="manifest" href="/manifest.webmanifest" />
       </head>
-      <body className="font-body antialiased bg-background overflow-x-hidden selection:bg-primary/20">
+      <body className="font-body antialiased bg-background selection:bg-primary/20">
         <FirebaseClientProvider>
           <FinanceProvider>
-            <main className="min-h-screen pb-24 max-w-lg mx-auto relative shadow-2xl shadow-primary/5 border-x border-border/50">
+            <main className="min-h-screen max-w-lg mx-auto relative shadow-2xl shadow-primary/5 border-x border-border/50">
               {children}
             </main>
             <Toaster />

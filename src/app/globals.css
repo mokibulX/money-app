@@ -5,9 +5,9 @@
 
 @layer base {
   :root {
-    --background: 0 0% 98%;
+    --background: 0 0% 100%;
     --foreground: 228 33% 8%;
-    --card: 0 0% 100%;
+    --card: 228 33% 98%;
     --card-foreground: 228 33% 8%;
     --popover: 0 0% 100%;
     --popover-foreground: 228 33% 8%;
@@ -66,8 +66,10 @@
   .dark .glass { @apply bg-card/60 backdrop-blur-xl border border-white/5 shadow-none; }
   .glass-darker { @apply bg-white/80 backdrop-blur-2xl border border-black/10; }
   .dark .glass-darker { @apply bg-black/40 backdrop-blur-2xl border border-white/10; }
+  
   .gradient-primary { @apply bg-gradient-to-br from-primary via-primary to-[#4F46E5] text-primary-foreground; }
   .theme-colorful .gradient-primary { @apply from-[#818CF8] via-[#A78BFA] to-[#F472B6] text-white; }
+  
   .gradient-accent { @apply bg-gradient-to-br from-accent via-accent to-[#0E7490] text-accent-foreground; }
   .card-shine { @apply relative overflow-hidden before:absolute before:inset-0 before:bg-gradient-to-br before:from-white/20 before:to-transparent before:opacity-0 hover:before:opacity-100 transition-opacity; }
 }
