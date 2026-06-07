@@ -73,14 +73,12 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const { user, loading: authLoading } = useUser();
   const { firestore } = useFirestore();
 
-  // User Profile Hook
   const userProfileQuery = useMemo(() => {
     if (!firestore || !user) return null;
     return doc(firestore, 'users', user.uid);
   }, [firestore, user]);
   const { data: profileData, loading: profileLoading } = useDoc<UserGoal>(userProfileQuery);
 
-  // Transactions Hook
   const transactionsQuery = useMemo(() => {
     if (!firestore || !user) return null;
     return query(collection(firestore, 'users', user.uid, 'transactions'), orderBy('date', 'desc'));
@@ -100,14 +98,16 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       if (theme === 'system') {
         const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         root.classList.add(systemTheme);
+        // Add a colorful class for system mode to enable vibrant gradients
+        root.classList.add('theme-colorful');
       } else {
         root.classList.add(theme);
+        root.classList.remove('theme-colorful');
       }
     };
 
     applyTheme();
 
-    // Listen for system theme changes
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
     const handleChange = () => {
       if (goal.settings?.theme === 'system') {
@@ -123,7 +123,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     if (!firestore || !user) return;
     const docRef = doc(firestore, 'users', user.uid);
     setDoc(docRef, newGoal, { merge: true })
-      .catch(async (error) => {
+      .catch(async () => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: docRef.path,
           operation: 'update',
@@ -148,7 +148,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     const transactionData = { ...t, id, userId: user.uid };
     
     setDoc(docRef, transactionData)
-      .catch(async (error) => {
+      .catch(async () => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
           path: docRef.path,
           operation: 'create',

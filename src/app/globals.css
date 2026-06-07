@@ -4,17 +4,17 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
+    --background: 0 0% 98%;
     --foreground: 228 33% 8%;
-    --card: 0 0% 98%;
+    --card: 0 0% 100%;
     --card-foreground: 228 33% 8%;
     --popover: 0 0% 100%;
     --popover-foreground: 228 33% 8%;
     --primary: 235 85% 60%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 228 33% 96%;
+    --secondary: 228 33% 94%;
     --secondary-foreground: 228 33% 8%;
-    --muted: 228 33% 96%;
+    --muted: 228 33% 94%;
     --muted-foreground: 228 33% 40%;
     --accent: 189 85% 45%;
     --accent-foreground: 0 0% 100%;
@@ -23,7 +23,7 @@
     --border: 228 33% 90%;
     --input: 228 33% 90%;
     --ring: 235 85% 60%;
-    --radius: 1.25rem;
+    --radius: 1.5rem;
   }
 
   .dark {
@@ -47,6 +47,12 @@
     --input: 228 33% 14%;
     --ring: 235 85% 74%;
   }
+
+  /* Colorful System Mode Enhancements */
+  .theme-colorful {
+    --primary: 260 85% 65%;
+    --accent: 190 90% 50%;
+  }
 }
 
 @layer base {
@@ -54,7 +60,7 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground font-body antialiased transition-colors duration-300;
+    @apply bg-background text-foreground font-body antialiased transition-colors duration-500;
   }
   h1, h2, h3, h4, h5, h6, .font-display {
     @apply font-headline tracking-tight;
@@ -63,29 +69,31 @@
 
 @layer components {
   .glass {
-    @apply bg-card/70 backdrop-blur-xl border border-border/50 shadow-sm;
+    @apply bg-white/70 backdrop-blur-xl border border-black/5 shadow-sm;
   }
   .dark .glass {
     @apply bg-card/60 backdrop-blur-xl border border-white/5 shadow-none;
   }
   .glass-darker {
-    @apply bg-background/80 backdrop-blur-2xl border border-border;
+    @apply bg-white/80 backdrop-blur-2xl border border-black/10;
   }
   .dark .glass-darker {
     @apply bg-black/40 backdrop-blur-2xl border border-white/10;
   }
   .gradient-primary {
-    @apply bg-gradient-to-br from-[#818CF8] via-[#6366F1] to-[#4F46E5] text-white;
+    @apply bg-gradient-to-br from-primary via-primary to-[#4F46E5] text-primary-foreground;
+  }
+  .theme-colorful .gradient-primary {
+    @apply from-[#818CF8] via-[#A78BFA] to-[#F472B6];
   }
   .gradient-accent {
-    @apply bg-gradient-to-br from-[#22D3EE] via-[#0891B2] to-[#0E7490] text-white;
+    @apply bg-gradient-to-br from-accent via-accent to-[#0E7490] text-accent-foreground;
   }
   .card-shine {
-    @apply relative overflow-hidden before:absolute before:inset-0 before:bg-gradient-to-br before:from-white/10 before:to-transparent before:opacity-0 hover:before:opacity-100 transition-opacity;
+    @apply relative overflow-hidden before:absolute before:inset-0 before:bg-gradient-to-br before:from-white/20 before:to-transparent before:opacity-0 hover:before:opacity-100 transition-opacity;
   }
 }
 
-/* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
 }
