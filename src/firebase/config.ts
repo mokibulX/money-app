@@ -1,5 +1,5 @@
 export const firebaseConfig = {
-  apiKey: "AIzaSyDummyKey",
+  apiKey: "AIzaSyDummyKey_Please_Replace_With_Real_Key",
   authDomain: "prospera-ai-demo.firebaseapp.com",
   projectId: "prospera-ai-demo",
   storageBucket: "prospera-ai-demo.appspot.com",
