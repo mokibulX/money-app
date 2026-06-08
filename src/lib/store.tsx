@@ -3,6 +3,20 @@
 
 import React, { createContext, useContext, useEffect, useState, useMemo } from 'react';
 import { LanguageCode } from './translations';
+import { useUser, useFirestore, useCollection, useDoc } from '@/firebase';
+import { 
+  collection, 
+  doc, 
+  setDoc, 
+  addDoc, 
+  deleteDoc, 
+  query, 
+  orderBy, 
+  serverTimestamp,
+  Timestamp
+} from 'firebase/firestore';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError, type SecurityRuleContext } from '@/firebase/errors';
 
 export type CategoryType = 
   | 'Salary' | 'Business' | 'Freelancing' | 'Investment' | 'Bonus' | 'Other'
@@ -16,6 +30,7 @@ export interface Transaction {
   date: string;
   notes?: string;
   userId: string;
+  createdAt?: any;
 }
 
 export interface UserSettings {
@@ -67,47 +82,48 @@ interface FinanceContextType {
 const FinanceContext = createContext<FinanceContextType | undefined>(undefined);
 
 export function FinanceProvider({ children }: { children: React.ReactNode }) {
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [goal, setGoal] = useState<UserGoal>(DEFAULT_GOAL);
-  const [isLoaded, setIsLoaded] = useState(false);
+  const { user } = useUser();
+  const { firestore } = useFirestore();
 
-  // Load from Local Storage on Mount
+  // Firestore References
+  const userDocRef = useMemo(() => user && firestore ? doc(firestore, 'users', user.uid) : null, [user, firestore]);
+  const transactionsQuery = useMemo(() => {
+    if (!user || !firestore) return null;
+    return query(collection(firestore, 'users', user.uid, 'transactions'), orderBy('date', 'desc'));
+  }, [user, firestore]);
+
+  // Firestore Data Hooks
+  const { data: profileData, loading: profileLoading } = useDoc<any>(userDocRef);
+  const { data: transactionsData, loading: transactionsLoading } = useCollection<any>(transactionsQuery);
+
+  const isLoaded = !profileLoading && !transactionsLoading;
+
+  // Process Transactions
+  const transactions = useMemo(() => {
+    return (transactionsData || []).map(t => ({
+      ...t,
+      id: t.id
+    })) as Transaction[];
+  }, [transactionsData]);
+
+  // Process Goal/Settings
+  const goal = useMemo(() => {
+    if (!profileData) return DEFAULT_GOAL;
+    return {
+      ...DEFAULT_GOAL,
+      ...profileData,
+      settings: { ...DEFAULT_SETTINGS, ...profileData.settings }
+    } as UserGoal;
+  }, [profileData]);
+
+  // Theme Logic
   useEffect(() => {
     if (typeof window === 'undefined') return;
-
-    const savedTransactions = localStorage.getItem('prospera_transactions');
-    const savedGoal = localStorage.getItem('prospera_goal');
-
-    if (savedTransactions) {
-      try {
-        setTransactions(JSON.parse(savedTransactions));
-      } catch (e) {
-        console.error("Failed to parse transactions", e);
-      }
-    }
-
-    if (savedGoal) {
-      try {
-        const parsedGoal = JSON.parse(savedGoal);
-        setGoal({ ...DEFAULT_GOAL, ...parsedGoal, settings: { ...DEFAULT_SETTINGS, ...parsedGoal.settings } });
-      } catch (e) {
-        console.error("Failed to parse goal settings", e);
-      }
-    }
-
-    setIsLoaded(true);
-  }, []);
-
-  // Theme Logic: Light, Dark, or System (Colorful)
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-
     const root = window.document.documentElement;
     const theme = goal.settings?.theme || 'system';
 
     const applyTheme = (isDark: boolean) => {
       root.classList.remove('light', 'dark', 'theme-colorful');
-      
       if (theme === 'system') {
         root.classList.add(isDark ? 'dark' : 'light');
         root.classList.add('theme-colorful'); 
@@ -118,21 +134,27 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
 
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
     applyTheme(mediaQuery.matches);
-
     const listener = (e: MediaQueryListEvent) => applyTheme(e.matches);
     mediaQuery.addEventListener('change', listener);
     return () => mediaQuery.removeEventListener('change', listener);
   }, [goal.settings?.theme]);
 
   const updateGoal = (newGoal: UserGoal) => {
-    setGoal(newGoal);
-    localStorage.setItem('prospera_goal', JSON.stringify(newGoal));
+    if (!userDocRef) return;
+    setDoc(userDocRef, newGoal, { merge: true })
+      .catch(async (error) => {
+        const permissionError = new FirestorePermissionError({
+          path: userDocRef.path,
+          operation: 'write',
+          requestResourceData: newGoal,
+        } satisfies SecurityRuleContext);
+        errorEmitter.emit('permission-error', permissionError);
+      });
   };
 
   const updateSettings = (newSettings: Partial<UserSettings>) => {
     const updatedSettings = { ...goal.settings, ...newSettings };
-    const updatedGoal = { ...goal, settings: updatedSettings };
-    updateGoal(updatedGoal);
+    updateGoal({ ...goal, settings: updatedSettings });
   };
 
   const setLanguage = (language: LanguageCode) => {
@@ -140,17 +162,32 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   };
 
   const addTransaction = (t: Omit<Transaction, 'id' | 'userId'>) => {
-    const id = Math.random().toString(36).substr(2, 9);
-    const newTransaction: Transaction = { ...t, id, userId: 'local-user' };
-    const updatedTransactions = [newTransaction, ...transactions];
-    setTransactions(updatedTransactions);
-    localStorage.setItem('prospera_transactions', JSON.stringify(updatedTransactions));
+    if (!user || !firestore) return;
+    const colRef = collection(firestore, 'users', user.uid, 'transactions');
+    const data = { ...t, userId: user.uid, createdAt: serverTimestamp() };
+    
+    addDoc(colRef, data)
+      .catch(async (error) => {
+        const permissionError = new FirestorePermissionError({
+          path: colRef.path,
+          operation: 'create',
+          requestResourceData: data,
+        } satisfies SecurityRuleContext);
+        errorEmitter.emit('permission-error', permissionError);
+      });
   };
 
   const deleteTransaction = (id: string) => {
-    const updatedTransactions = transactions.filter(t => t.id !== id);
-    setTransactions(updatedTransactions);
-    localStorage.setItem('prospera_transactions', JSON.stringify(updatedTransactions));
+    if (!user || !firestore) return;
+    const docRef = doc(firestore, 'users', user.uid, 'transactions', id);
+    deleteDoc(docRef)
+      .catch(async (error) => {
+        const permissionError = new FirestorePermissionError({
+          path: docRef.path,
+          operation: 'delete',
+        } satisfies SecurityRuleContext);
+        errorEmitter.emit('permission-error', permissionError);
+      });
   };
 
   const currentMonthTransactions = useMemo(() => {

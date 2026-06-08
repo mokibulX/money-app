@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from 'react';
@@ -28,7 +29,7 @@ export default function LoginPage() {
     if (!auth) {
       toast({ 
         title: "Initializing...", 
-        description: "Please wait while we connect to Firebase.",
+        description: "Please wait while we connect to Firebase Cloud.",
       });
       return;
     }
@@ -37,24 +38,16 @@ export default function LoginPage() {
     try {
       await signInAnonymously(auth);
       toast({ 
-        title: "Demo Started", 
-        description: "Welcome to Prospera AI! Data is now saving to Firebase Cloud." 
+        title: "Cloud Connection Established", 
+        description: "Welcome! Your data will now sync across devices via Firebase." 
       });
     } catch (error: any) {
       console.error("Auth Error:", error);
-      if (error.code === 'auth/api-key-not-valid') {
-        toast({ 
-          title: "Configuration Needed", 
-          description: "Please check src/firebase/config.ts and provide a valid API Key.", 
-          variant: "destructive" 
-        });
-      } else {
-        toast({ 
-          title: "Connection Error", 
-          description: "Could not launch demo. Check your internet connection.", 
-          variant: "destructive" 
-        });
-      }
+      toast({ 
+        title: "Connection Error", 
+        description: "Could not connect to Firebase Cloud. Please check your config.", 
+        variant: "destructive" 
+      });
     } finally {
       setAuthLoading(false);
     }
@@ -83,7 +76,7 @@ export default function LoginPage() {
 
       <div className="space-y-2 mb-12 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-100">
         <h1 className="text-4xl font-headline font-bold text-white tracking-tight">Prospera <span className="text-primary">AI</span></h1>
-        <p className="text-muted-foreground text-sm max-w-[280px] mx-auto leading-relaxed">Cloud-powered financial intelligence. No complex signup required.</p>
+        <p className="text-muted-foreground text-sm max-w-[280px] mx-auto leading-relaxed">Cloud-powered financial intelligence. Connect online and sync everywhere.</p>
       </div>
 
       <div className="w-full max-w-sm space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-700 delay-200">
@@ -115,11 +108,11 @@ export default function LoginPage() {
         >
           <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity" />
           <Sparkles className="w-7 h-7 mr-3 animate-pulse" />
-          {authLoading ? 'Syncing Cloud...' : 'Launch Demo Experience'}
+          {authLoading ? 'Connecting Cloud...' : 'Launch Cloud Demo'}
           <ArrowRight className="w-6 h-6 ml-auto opacity-50 group-hover:translate-x-2 transition-transform" />
         </Button>
 
-        <p className="text-[10px] text-muted-foreground uppercase font-black tracking-[0.3em] opacity-40 italic">Firebase Cloud Storage Enabled</p>
+        <p className="text-[10px] text-muted-foreground uppercase font-black tracking-[0.3em] opacity-40 italic">Firebase Cloud Storage Active</p>
       </div>
 
       <div className="absolute bottom-8 left-0 right-0 px-6">
