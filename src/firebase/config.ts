@@ -1,16 +1,15 @@
 /**
- * Firebase configuration object.
- * IMPORTANT: You MUST replace these dummy values with your actual project credentials
- * from the Firebase Console (Project Settings > General > Your Apps).
+ * Firebase কনফিগারেশন অবজেক্ট।
+ * গুরুত্বপূর্ণ: আপনার Firebase Console থেকে পাওয়া আসল ক্রেডেনশিয়ালগুলো এখানে বসাতে হবে।
  * 
- * To get these:
- * 1. Go to https://console.firebase.google.com/
- * 2. Select your project.
- * 3. Click the Gear icon (Project Settings).
- * 4. Scroll down to 'Your apps' and copy the config object.
+ * কীভাবে পাবেন:
+ * ১. https://console.firebase.google.com/ এ যান।
+ * ২. আপনার প্রজেক্ট সিলেক্ট করুন।
+ * ৩. Project Settings (গিয়ার আইকন) এ ক্লিক করুন।
+ * ৪. 'Your apps' সেকশনে গিয়ে কনফিগ অবজেক্টটি কপি করে এখানে বসান।
  */
 export const firebaseConfig = {
-  apiKey: "AIzaSyB-DUMMY-KEY-REPLACE-THIS",
+  apiKey: "AIzaSyB-DUMMY-KEY-REPLACE-THIS", // এখানে আপনার আসল API Key দিন
   authDomain: "prospera-ai-demo.firebaseapp.com",
   projectId: "prospera-ai-demo",
   storageBucket: "prospera-ai-demo.appspot.com",
