@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth, useUser } from '@/firebase';
 import { signInAnonymously } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
-import { Sparkles, ArrowRight, ShieldCheck, Zap, Globe } from 'lucide-react';
+import { Sparkles, ArrowRight, ShieldCheck, Zap, Globe, Lock } from 'lucide-react';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { useToast } from '@/hooks/use-toast';
@@ -28,7 +28,7 @@ export default function LoginPage() {
     if (!auth) {
       toast({ 
         title: "Initializing...", 
-        description: "Please wait a moment while we set things up.",
+        description: "Please wait while we connect to Firebase.",
       });
       return;
     }
@@ -38,15 +38,23 @@ export default function LoginPage() {
       await signInAnonymously(auth);
       toast({ 
         title: "Demo Started", 
-        description: "Welcome to Prospera AI! You are now using the app in demo mode." 
+        description: "Welcome to Prospera AI! Data is now saving to Firebase Cloud." 
       });
     } catch (error: any) {
       console.error("Auth Error:", error);
-      toast({ 
-        title: "Connection Error", 
-        description: "Please check your network and try again.", 
-        variant: "destructive" 
-      });
+      if (error.code === 'auth/api-key-not-valid') {
+        toast({ 
+          title: "Configuration Needed", 
+          description: "Please check src/firebase/config.ts and provide a valid API Key.", 
+          variant: "destructive" 
+        });
+      } else {
+        toast({ 
+          title: "Connection Error", 
+          description: "Could not launch demo. Check your internet connection.", 
+          variant: "destructive" 
+        });
+      }
     } finally {
       setAuthLoading(false);
     }
@@ -75,28 +83,28 @@ export default function LoginPage() {
 
       <div className="space-y-2 mb-12 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-100">
         <h1 className="text-4xl font-headline font-bold text-white tracking-tight">Prospera <span className="text-primary">AI</span></h1>
-        <p className="text-muted-foreground text-sm max-w-[280px] mx-auto leading-relaxed">Experience the future of personal finance with our intelligent tracking system.</p>
+        <p className="text-muted-foreground text-sm max-w-[280px] mx-auto leading-relaxed">Cloud-powered financial intelligence. No complex signup required.</p>
       </div>
 
       <div className="w-full max-w-sm space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-700 delay-200">
         <div className="grid grid-cols-3 gap-4 px-4">
           <div className="flex flex-col items-center gap-2">
             <div className="w-10 h-10 rounded-full glass flex items-center justify-center">
-              <ShieldCheck className="w-5 h-5 text-primary" />
+              <Lock className="w-5 h-5 text-primary" />
             </div>
-            <span className="text-[9px] uppercase font-bold tracking-widest text-muted-foreground">Secure</span>
+            <span className="text-[9px] uppercase font-bold tracking-widest text-muted-foreground">Private</span>
           </div>
           <div className="flex flex-col items-center gap-2">
             <div className="w-10 h-10 rounded-full glass flex items-center justify-center">
               <Zap className="w-5 h-5 text-yellow-400" />
             </div>
-            <span className="text-[9px] uppercase font-bold tracking-widest text-muted-foreground">Instant</span>
+            <span className="text-[9px] uppercase font-bold tracking-widest text-muted-foreground">Real-time</span>
           </div>
           <div className="flex flex-col items-center gap-2">
             <div className="w-10 h-10 rounded-full glass flex items-center justify-center">
               <Globe className="w-5 h-5 text-accent" />
             </div>
-            <span className="text-[9px] uppercase font-bold tracking-widest text-muted-foreground">Global</span>
+            <span className="text-[9px] uppercase font-bold tracking-widest text-muted-foreground">Cloud Sync</span>
           </div>
         </div>
 
@@ -107,17 +115,17 @@ export default function LoginPage() {
         >
           <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity" />
           <Sparkles className="w-7 h-7 mr-3 animate-pulse" />
-          {authLoading ? 'Launching...' : 'Start Demo Experience'}
+          {authLoading ? 'Syncing Cloud...' : 'Launch Demo Experience'}
           <ArrowRight className="w-6 h-6 ml-auto opacity-50 group-hover:translate-x-2 transition-transform" />
         </Button>
 
-        <p className="text-[10px] text-muted-foreground uppercase font-black tracking-[0.3em] opacity-40">Direct access to all features</p>
+        <p className="text-[10px] text-muted-foreground uppercase font-black tracking-[0.3em] opacity-40 italic">Firebase Cloud Storage Enabled</p>
       </div>
 
       <div className="absolute bottom-8 left-0 right-0 px-6">
         <div className="flex items-center justify-center gap-4 text-muted-foreground/30">
           <span className="h-[1px] w-8 bg-current" />
-          <span className="text-[8px] uppercase font-bold tracking-widest">Premium Smart Planner</span>
+          <span className="text-[8px] uppercase font-bold tracking-widest">Premium Financial Ledger</span>
           <span className="h-[1px] w-8 bg-current" />
         </div>
       </div>

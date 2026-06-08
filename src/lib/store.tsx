@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useEffect, useState, useMemo } from 'react';
 import { LanguageCode } from './translations';
 import { useUser, useFirestore, useCollection, useDoc } from '@/firebase';
-import { doc, setDoc, collection, query, orderBy } from 'firebase/firestore';
+import { doc, setDoc, collection, query, orderBy, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
@@ -73,17 +73,19 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const { user, loading: authLoading } = useUser();
   const { firestore } = useFirestore();
 
-  const userProfileQuery = useMemo(() => {
+  // Firestore reference for user profile
+  const userProfileRef = useMemo(() => {
     if (!firestore || !user) return null;
     return doc(firestore, 'users', user.uid);
   }, [firestore, user]);
-  const { data: profileData, loading: profileLoading } = useDoc<UserGoal>(userProfileQuery);
+  const { data: profileData, loading: profileLoading } = useDoc<UserGoal>(userProfileRef);
 
-  const transactionsQuery = useMemo(() => {
+  // Firestore reference for transactions
+  const transactionsCollectionRef = useMemo(() => {
     if (!firestore || !user) return null;
     return query(collection(firestore, 'users', user.uid, 'transactions'), orderBy('date', 'desc'));
   }, [firestore, user]);
-  const { data: transactions = [], loading: transactionsLoading } = useCollection<Transaction>(transactionsQuery);
+  const { data: transactions = [], loading: transactionsLoading } = useCollection<Transaction>(transactionsCollectionRef);
 
   const goal = useMemo(() => profileData || DEFAULT_GOAL, [profileData]);
   const isLoaded = !authLoading && (!user || (!profileLoading && !transactionsLoading));
@@ -100,7 +102,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       
       if (theme === 'system') {
         root.classList.add(isDark ? 'dark' : 'light');
-        root.classList.add('theme-colorful'); // System is always colorful as requested
+        root.classList.add('theme-colorful'); 
       } else {
         root.classList.add(theme);
       }
@@ -153,7 +155,15 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteTransaction = (id: string) => {
-    // Delete implementation if needed
+    if (!firestore || !user) return;
+    const docRef = doc(firestore, 'users', user.uid, 'transactions', id);
+    deleteDoc(docRef)
+      .catch(async () => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: docRef.path,
+          operation: 'delete',
+        }));
+      });
   };
 
   const currentMonthTransactions = useMemo(() => {
