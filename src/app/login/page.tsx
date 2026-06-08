@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from 'react';
@@ -26,7 +25,14 @@ export default function LoginPage() {
   }, [user, loading, router]);
 
   const handleDemoLogin = async () => {
-    if (!auth) return;
+    if (!auth) {
+      toast({ 
+        title: "Initializing...", 
+        description: "Please wait a moment while we set things up.",
+      });
+      return;
+    }
+    
     setAuthLoading(true);
     try {
       await signInAnonymously(auth);
@@ -35,9 +41,10 @@ export default function LoginPage() {
         description: "Welcome to Prospera AI! You are now using the app in demo mode." 
       });
     } catch (error: any) {
+      console.error("Auth Error:", error);
       toast({ 
-        title: "Initialization Error", 
-        description: "Could not start demo. Please check your network connection.", 
+        title: "Connection Error", 
+        description: "Please check your network and try again.", 
         variant: "destructive" 
       });
     } finally {
@@ -104,7 +111,7 @@ export default function LoginPage() {
           <ArrowRight className="w-6 h-6 ml-auto opacity-50 group-hover:translate-x-2 transition-transform" />
         </Button>
 
-        <p className="text-[10px] text-muted-foreground uppercase font-black tracking-[0.3em] opacity-40">No registration required for demo</p>
+        <p className="text-[10px] text-muted-foreground uppercase font-black tracking-[0.3em] opacity-40">Direct access to all features</p>
       </div>
 
       <div className="absolute bottom-8 left-0 right-0 px-6">

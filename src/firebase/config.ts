@@ -1,11 +1,10 @@
-
 /**
  * Firebase configuration object.
- * REPLACE these placeholder values with your actual Firebase project credentials 
- * from the Firebase Console (Settings > Project Settings > Your Apps).
+ * This app is designed to work with a production Firebase project.
+ * The values below must be updated with your actual Firebase Project credentials.
  */
 export const firebaseConfig = {
-  apiKey: "AIzaSyB-DUMMY-KEY-FOR-PERSISTENCE", // Replace with your real API Key
+  apiKey: "AIzaSyB-DUMMY-KEY-FOR-PERSISTENCE",
   authDomain: "prospera-ai-demo.firebaseapp.com",
   projectId: "prospera-ai-demo",
   storageBucket: "prospera-ai-demo.appspot.com",

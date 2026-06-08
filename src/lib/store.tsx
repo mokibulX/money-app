@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, useMemo } from 'react';
@@ -89,7 +88,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const goal = useMemo(() => profileData || DEFAULT_GOAL, [profileData]);
   const isLoaded = !authLoading && (!user || (!profileLoading && !transactionsLoading));
 
-  // Refined Theme Engine for "System = Colorful"
+  // Theme Logic: Light, Dark, or System (Colorful)
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
@@ -98,9 +97,10 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
 
     const applyTheme = (isDark: boolean) => {
       root.classList.remove('light', 'dark', 'theme-colorful');
+      
       if (theme === 'system') {
         root.classList.add(isDark ? 'dark' : 'light');
-        root.classList.add('theme-colorful'); // System always colorful
+        root.classList.add('theme-colorful'); // System is always colorful as requested
       } else {
         root.classList.add(theme);
       }
