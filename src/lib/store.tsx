@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, useMemo } from 'react';
@@ -118,16 +117,17 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     const theme = goal.settings?.theme || 'system';
 
     const applyThemeClasses = (isSystemDark: boolean) => {
+      // Remove all theme classes first
       root.classList.remove('light', 'dark', 'theme-colorful');
       
       if (theme === 'system') {
-        // System Mode is now "Colorful" by default
+        // System Mode is now "Colorful" by default - follows dark/light but adds vibrancy
         root.classList.add(isSystemDark ? 'dark' : 'light');
         root.classList.add('theme-colorful'); 
       } else {
         root.classList.add(theme);
-        // Also apply colorful accents to manual dark mode for extra pop
-        if (theme === 'dark') root.classList.add('theme-colorful');
+        // Also apply colorful accents to manual modes for extra pop
+        root.classList.add('theme-colorful');
       }
     };
 
