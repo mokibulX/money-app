@@ -121,11 +121,13 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       root.classList.remove('light', 'dark', 'theme-colorful');
       
       if (theme === 'system') {
+        // System Mode is now "Colorful" by default
         root.classList.add(isSystemDark ? 'dark' : 'light');
-        root.classList.add('theme-colorful'); // Custom class for extra vibrant colors in system mode
+        root.classList.add('theme-colorful'); 
       } else {
         root.classList.add(theme);
-        if (theme === 'dark') root.classList.add('theme-colorful'); // Optionally keep dark mode colorful too
+        // Also apply colorful accents to manual dark mode for extra pop
+        if (theme === 'dark') root.classList.add('theme-colorful');
       }
     };
 

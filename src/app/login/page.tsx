@@ -6,10 +6,11 @@ import { useRouter } from 'next/navigation';
 import { useAuth, useUser } from '@/firebase';
 import { signInAnonymously } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
-import { Sparkles, ArrowRight, ShieldCheck, Zap, Globe, Lock, AlertCircle } from 'lucide-react';
+import { Sparkles, ArrowRight, ShieldCheck, Zap, Globe, Lock, AlertCircle, Info } from 'lucide-react';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { useToast } from '@/hooks/use-toast';
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export default function LoginPage() {
   const { auth } = useAuth();
@@ -29,8 +30,8 @@ export default function LoginPage() {
   const handleDemoLogin = async () => {
     if (!auth) {
       toast({ 
-        title: "Initializing...", 
-        description: "Please wait while we connect to Firebase.",
+        title: "Initialization Pending", 
+        description: "Firebase is still loading. Please wait a moment.",
       });
       return;
     }
@@ -40,22 +41,23 @@ export default function LoginPage() {
       await signInAnonymously(auth);
       toast({ 
         title: "Welcome to Prospera AI", 
-        description: "You are now using the app in Demo Mode with Cloud Sync." 
+        description: "Cloud Sync established successfully!" 
       });
     } catch (error: any) {
       console.error("Auth Error:", error);
+      // Specifically handle the API Key invalid error which is a common setup issue
       if (error.code === 'auth/api-key-not-valid' || error.message.includes('api-key')) {
         setConfigError(true);
         toast({ 
           variant: "destructive",
           title: "Firebase Config Required", 
-          description: "Please update your Firebase API Key in src/firebase/config.ts to connect online.", 
+          description: "Your API Key is missing or invalid. Please update src/firebase/config.ts.", 
         });
       } else {
         toast({ 
           variant: "destructive",
           title: "Connection Failed", 
-          description: error.message || "Could not start demo. Please check your internet.", 
+          description: "Check your internet connection and try again.", 
         });
       }
     } finally {
@@ -86,10 +88,20 @@ export default function LoginPage() {
 
       <div className="space-y-2 mb-12 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-100">
         <h1 className="text-4xl font-headline font-bold text-white tracking-tight">Prospera <span className="text-primary">AI</span></h1>
-        <p className="text-muted-foreground text-sm max-w-[280px] mx-auto leading-relaxed">Experience a smarter way to manage expenses. Direct demo access available.</p>
+        <p className="text-muted-foreground text-sm max-w-[280px] mx-auto leading-relaxed">Experience a smarter way to manage expenses with real-time cloud sync.</p>
       </div>
 
       <div className="w-full max-w-sm space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-700 delay-200">
+        {configError && (
+          <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 text-left animate-in slide-in-from-top-2">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle className="font-bold uppercase tracking-wider text-[10px]">Setup Required</AlertTitle>
+            <AlertDescription className="text-[11px] mt-1 leading-relaxed">
+              আপনার <strong>API Key</strong> টি সঠিক নয়। দয়া করে Firebase Console থেকে আপনার আসল কী সংগ্রহ করে <code>src/firebase/config.ts</code> ফাইলে বসান।
+            </AlertDescription>
+          </Alert>
+        )}
+
         <div className="grid grid-cols-3 gap-4 px-4">
           <div className="flex flex-col items-center gap-2">
             <div className="w-10 h-10 rounded-full glass flex items-center justify-center">
@@ -107,7 +119,7 @@ export default function LoginPage() {
             <div className="w-10 h-10 rounded-full glass flex items-center justify-center">
               <Globe className="w-5 h-5 text-accent" />
             </div>
-            <span className="text-[9px] uppercase font-bold tracking-widest text-muted-foreground">Cloud Mode</span>
+            <span className="text-[9px] uppercase font-bold tracking-widest text-muted-foreground">Cloud Sync</span>
           </div>
         </div>
 
@@ -119,18 +131,14 @@ export default function LoginPage() {
           >
             <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity" />
             <Sparkles className="w-7 h-7 mr-3 animate-pulse" />
-            {authLoading ? 'Connecting...' : 'Start Demo Experience'}
+            {authLoading ? 'Connecting Cloud...' : 'Start Demo Experience'}
             <ArrowRight className="w-6 h-6 ml-auto opacity-50 group-hover:translate-x-2 transition-transform" />
           </Button>
 
-          {configError && (
-            <div className="flex items-start gap-3 p-4 rounded-2xl bg-destructive/10 border border-destructive/20 text-left animate-in slide-in-from-top-2">
-              <AlertCircle className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
-              <div>
-                <p className="text-xs font-bold text-destructive uppercase tracking-wider mb-1">Configuration Required</p>
-                <p className="text-[11px] text-muted-foreground leading-relaxed">Your Firebase API Key is missing or invalid. Go to <code>src/firebase/config.ts</code> and paste your keys from the Firebase Console to enable online features.</p>
-              </div>
-            </div>
+          {!configError && (
+            <p className="text-[10px] text-muted-foreground flex items-center justify-center gap-1.5 opacity-60">
+              <Info className="w-3 h-3" /> No setup required for local testing
+            </p>
           )}
         </div>
 
