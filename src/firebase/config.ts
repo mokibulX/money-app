@@ -1,7 +1,7 @@
 /**
  * Firebase configuration object.
- * IMPORTANT: Replace the dummy values below with your actual Firebase Project credentials 
- * found in the Firebase Console (Project Settings > General > Your Apps).
+ * IMPORTANT: Replace these values with your actual Firebase Project credentials
+ * from the Firebase Console (Project Settings > General > Your Apps).
  */
 export const firebaseConfig = {
   apiKey: "AIzaSyB-DUMMY-KEY-FOR-PERSISTENCE",

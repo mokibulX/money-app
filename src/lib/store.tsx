@@ -12,8 +12,7 @@ import {
   deleteDoc, 
   query, 
   orderBy, 
-  serverTimestamp,
-  Timestamp
+  serverTimestamp
 } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError, type SecurityRuleContext } from '@/firebase/errors';
@@ -85,20 +84,17 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const { user } = useUser();
   const { firestore } = useFirestore();
 
-  // Firestore References
   const userDocRef = useMemo(() => user && firestore ? doc(firestore, 'users', user.uid) : null, [user, firestore]);
   const transactionsQuery = useMemo(() => {
     if (!user || !firestore) return null;
     return query(collection(firestore, 'users', user.uid, 'transactions'), orderBy('date', 'desc'));
   }, [user, firestore]);
 
-  // Firestore Data Hooks
   const { data: profileData, loading: profileLoading } = useDoc<any>(userDocRef);
   const { data: transactionsData, loading: transactionsLoading } = useCollection<any>(transactionsQuery);
 
   const isLoaded = !profileLoading && !transactionsLoading;
 
-  // Process Transactions
   const transactions = useMemo(() => {
     return (transactionsData || []).map(t => ({
       ...t,
@@ -106,7 +102,6 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     })) as Transaction[];
   }, [transactionsData]);
 
-  // Process Goal/Settings
   const goal = useMemo(() => {
     if (!profileData) return DEFAULT_GOAL;
     return {
@@ -116,25 +111,28 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     } as UserGoal;
   }, [profileData]);
 
-  // Theme Logic
+  // Enhanced Theme Logic for "Colorful System Mode"
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const root = window.document.documentElement;
     const theme = goal.settings?.theme || 'system';
 
-    const applyTheme = (isDark: boolean) => {
+    const applyThemeClasses = (isSystemDark: boolean) => {
       root.classList.remove('light', 'dark', 'theme-colorful');
+      
       if (theme === 'system') {
-        root.classList.add(isDark ? 'dark' : 'light');
-        root.classList.add('theme-colorful'); 
+        root.classList.add(isSystemDark ? 'dark' : 'light');
+        root.classList.add('theme-colorful'); // Custom class for extra vibrant colors in system mode
       } else {
         root.classList.add(theme);
+        if (theme === 'dark') root.classList.add('theme-colorful'); // Optionally keep dark mode colorful too
       }
     };
 
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    applyTheme(mediaQuery.matches);
-    const listener = (e: MediaQueryListEvent) => applyTheme(e.matches);
+    applyThemeClasses(mediaQuery.matches);
+
+    const listener = (e: MediaQueryListEvent) => applyThemeClasses(e.matches);
     mediaQuery.addEventListener('change', listener);
     return () => mediaQuery.removeEventListener('change', listener);
   }, [goal.settings?.theme]);
