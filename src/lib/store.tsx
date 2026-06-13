@@ -1,22 +1,21 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, useMemo } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { LanguageCode } from './translations';
-import { useUser, useFirestore, useCollection, useDoc } from '@/firebase';
-import { 
-  collection, 
-  doc, 
-  setDoc, 
-  addDoc, 
-  deleteDoc, 
-  query, 
-  orderBy, 
-  serverTimestamp
+import { useFirestore, useUser } from '@/firebase';
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
 } from 'firebase/firestore';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError, type SecurityRuleContext } from '@/firebase/errors';
 
-export type CategoryType = 
+export type CategoryType =
   | 'Salary' | 'Business' | 'Freelancing' | 'Investment' | 'Bonus' | 'Other'
   | 'Food' | 'Transport' | 'Shopping' | 'Entertainment' | 'Rent' | 'Electricity' | 'Internet' | 'Education' | 'Medical';
 
@@ -28,7 +27,7 @@ export interface Transaction {
   date: string;
   notes?: string;
   userId: string;
-  createdAt?: any;
+  createdAt?: string;
 }
 
 export interface UserSettings {
@@ -42,26 +41,36 @@ export interface UserSettings {
 export interface UserGoal {
   monthlyIncome: number;
   monthlyGoalSaving: number;
+  activeMonth: string;
   currencySymbol: string;
   language: LanguageCode;
   settings: UserSettings;
 }
 
+type SyncStatus = 'signed-out' | 'syncing' | 'synced' | 'offline' | 'error';
+
+const STORAGE_KEY = 'prospera-finance-v1';
 const DEFAULT_SETTINGS: UserSettings = {
   notificationsEnabled: true,
   dailyReminder: false,
   privacyMode: false,
   biometricEnabled: false,
-  theme: 'system',
+  theme: 'dark',
 };
 
 const DEFAULT_GOAL: UserGoal = {
   monthlyIncome: 60000,
   monthlyGoalSaving: 15000,
-  currencySymbol: '₹',
+  activeMonth: '',
+  currencySymbol: 'Rs ',
   language: 'en',
   settings: DEFAULT_SETTINGS,
 };
+
+interface PersistedFinanceState {
+  transactions: Transaction[];
+  goal: UserGoal;
+}
 
 interface FinanceContextType {
   transactions: Transaction[];
@@ -70,139 +79,240 @@ interface FinanceContextType {
   totalIncome: number;
   totalExpenses: number;
   isLoaded: boolean;
-  addTransaction: (t: Omit<Transaction, 'id' | 'userId'>) => void;
-  deleteTransaction: (id: string) => void;
-  updateGoal: (newGoal: UserGoal) => void;
-  setLanguage: (lang: LanguageCode) => void;
-  updateSettings: (settings: Partial<UserSettings>) => void;
+  syncStatus: SyncStatus;
+  addTransaction: (t: Omit<Transaction, 'id' | 'userId'>) => Promise<void>;
+  updateTransaction: (id: string, t: Omit<Transaction, 'id' | 'userId'>) => Promise<void>;
+  deleteTransaction: (id: string) => Promise<void>;
+  updateGoal: (newGoal: UserGoal) => Promise<void>;
+  setLanguage: (lang: LanguageCode) => Promise<void>;
+  updateSettings: (settings: Partial<UserSettings>) => Promise<void>;
 }
 
 const FinanceContext = createContext<FinanceContextType | undefined>(undefined);
 
-export function FinanceProvider({ children }: { children: React.ReactNode }) {
-  const { user } = useUser();
-  const { firestore } = useFirestore();
+function normalizeGoal(goal?: Partial<UserGoal>): UserGoal {
+  const currentMonth = new Date().toISOString().slice(0, 7);
 
-  const userDocRef = useMemo(() => user && firestore ? doc(firestore, 'users', user.uid) : null, [user, firestore]);
-  const transactionsQuery = useMemo(() => {
-    if (!user || !firestore) return null;
-    return query(collection(firestore, 'users', user.uid, 'transactions'), orderBy('date', 'desc'));
-  }, [user, firestore]);
+  return {
+    ...DEFAULT_GOAL,
+    ...goal,
+    activeMonth: goal?.activeMonth || currentMonth,
+    settings: {
+      ...DEFAULT_SETTINGS,
+      ...(goal?.settings || {}),
+    },
+  };
+}
 
-  const { data: profileData, loading: profileLoading } = useDoc<any>(userDocRef);
-  const { data: transactionsData, loading: transactionsLoading } = useCollection<any>(transactionsQuery);
+function loadState(): PersistedFinanceState {
+  if (typeof window === 'undefined') {
+    return { transactions: [], goal: DEFAULT_GOAL };
+  }
 
-  const isLoaded = !profileLoading && !transactionsLoading;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { transactions: [], goal: DEFAULT_GOAL };
 
-  const transactions = useMemo(() => {
-    return (transactionsData || []).map(t => ({
-      ...t,
-      id: t.id
-    })) as Transaction[];
-  }, [transactionsData]);
-
-  const goal = useMemo(() => {
-    if (!profileData) return DEFAULT_GOAL;
+    const parsed = JSON.parse(raw) as Partial<PersistedFinanceState>;
     return {
-      ...DEFAULT_GOAL,
-      ...profileData,
-      settings: { ...DEFAULT_SETTINGS, ...profileData.settings }
-    } as UserGoal;
-  }, [profileData]);
+      transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+      goal: normalizeGoal(parsed.goal),
+    };
+  } catch {
+    return { transactions: [], goal: DEFAULT_GOAL };
+  }
+}
 
-  // Enhanced Theme Logic for "Colorful System Mode"
+function persistState(transactions: Transaction[], goal: UserGoal) {
+  if (typeof window === 'undefined') return;
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ transactions, goal }));
+}
+
+export function FinanceProvider({ children }: { children: React.ReactNode }) {
+  const { user, loading: authLoading } = useUser();
+  const { firestore } = useFirestore();
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [goal, setGoal] = useState<UserGoal>(DEFAULT_GOAL);
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>('signed-out');
+
+  useEffect(() => {
+    const state = loadState();
+    setTransactions(state.transactions);
+    setGoal(state.goal);
+    setIsLoaded(!authLoading);
+  }, [authLoading]);
+
+  useEffect(() => {
+    if (!isLoaded) return;
+    persistState(transactions, goal);
+  }, [goal, isLoaded, transactions]);
+
+  useEffect(() => {
+    if (authLoading) return;
+
+    if (!user || !firestore) {
+      setSyncStatus('signed-out');
+      setIsLoaded(true);
+      return;
+    }
+
+    setSyncStatus('syncing');
+    const userDocRef = doc(firestore, 'users', user.uid);
+    const transactionsQuery = query(
+      collection(firestore, 'users', user.uid, 'transactions'),
+      orderBy('date', 'desc')
+    );
+
+    const unsubscribeProfile = onSnapshot(
+      userDocRef,
+      (snapshot) => {
+        const cloudGoal = snapshot.exists() ? normalizeGoal(snapshot.data() as Partial<UserGoal>) : DEFAULT_GOAL;
+        setGoal(cloudGoal);
+        setIsLoaded(true);
+        setSyncStatus('synced');
+
+        if (!snapshot.exists()) {
+          setDoc(userDocRef, DEFAULT_GOAL, { merge: true }).catch(() => setSyncStatus('error'));
+        }
+      },
+      () => {
+        setSyncStatus('error');
+        setIsLoaded(true);
+      }
+    );
+
+    const unsubscribeTransactions = onSnapshot(
+      transactionsQuery,
+      (snapshot) => {
+        const cloudTransactions = snapshot.docs.map((item) => ({
+          ...(item.data() as Omit<Transaction, 'id'>),
+          id: item.id,
+        })) as Transaction[];
+
+        setTransactions(cloudTransactions);
+        setSyncStatus('synced');
+      },
+      () => {
+        setSyncStatus('error');
+        setIsLoaded(true);
+      }
+    );
+
+    return () => {
+      unsubscribeProfile();
+      unsubscribeTransactions();
+    };
+  }, [authLoading, firestore, user]);
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const root = window.document.documentElement;
-    const theme = goal.settings?.theme || 'system';
+    const theme = goal.settings?.theme || 'dark';
 
-    const applyThemeClasses = (isSystemDark: boolean) => {
-      // Remove all theme classes first
+    const applyThemeClasses = () => {
       root.classList.remove('light', 'dark', 'theme-colorful');
-      
-      if (theme === 'system') {
-        // System Mode is now "Colorful" by default - follows dark/light but adds vibrancy
-        root.classList.add(isSystemDark ? 'dark' : 'light');
-        root.classList.add('theme-colorful'); 
-      } else {
-        root.classList.add(theme);
-        // Also apply colorful accents to manual modes for extra pop
-        root.classList.add('theme-colorful');
-      }
+      root.classList.add(theme === 'light' ? 'light' : 'dark');
+      root.classList.add('theme-colorful');
     };
 
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    applyThemeClasses(mediaQuery.matches);
-
-    const listener = (e: MediaQueryListEvent) => applyThemeClasses(e.matches);
-    mediaQuery.addEventListener('change', listener);
-    return () => mediaQuery.removeEventListener('change', listener);
+    applyThemeClasses();
   }, [goal.settings?.theme]);
 
-  const updateGoal = (newGoal: UserGoal) => {
-    if (!userDocRef) return;
-    setDoc(userDocRef, newGoal, { merge: true })
-      .catch(async (error) => {
-        const permissionError = new FirestorePermissionError({
-          path: userDocRef.path,
-          operation: 'write',
-          requestResourceData: newGoal,
-        } satisfies SecurityRuleContext);
-        errorEmitter.emit('permission-error', permissionError);
-      });
-  };
+  const updateGoal = async (newGoal: UserGoal) => {
+    const normalizedGoal = normalizeGoal(newGoal);
+    setGoal(normalizedGoal);
 
-  const updateSettings = (newSettings: Partial<UserSettings>) => {
-    const updatedSettings = { ...goal.settings, ...newSettings };
-    updateGoal({ ...goal, settings: updatedSettings });
-  };
-
-  const setLanguage = (language: LanguageCode) => {
-    updateGoal({ ...goal, language });
-  };
-
-  const addTransaction = (t: Omit<Transaction, 'id' | 'userId'>) => {
     if (!user || !firestore) return;
-    const colRef = collection(firestore, 'users', user.uid, 'transactions');
-    const data = { ...t, userId: user.uid, createdAt: serverTimestamp() };
-    
-    addDoc(colRef, data)
-      .catch(async (error) => {
-        const permissionError = new FirestorePermissionError({
-          path: colRef.path,
-          operation: 'create',
-          requestResourceData: data,
-        } satisfies SecurityRuleContext);
-        errorEmitter.emit('permission-error', permissionError);
-      });
+
+    try {
+      await setDoc(doc(firestore, 'users', user.uid), normalizedGoal, { merge: true });
+      setSyncStatus('synced');
+    } catch {
+      setSyncStatus('error');
+    }
   };
 
-  const deleteTransaction = (id: string) => {
+  const updateSettings = async (newSettings: Partial<UserSettings>) => {
+    await updateGoal({
+      ...goal,
+      settings: { ...goal.settings, ...newSettings },
+    });
+  };
+
+  const setLanguage = async (language: LanguageCode) => {
+    await updateGoal({ ...goal, language });
+  };
+
+  const addTransaction = async (t: Omit<Transaction, 'id' | 'userId'>) => {
+    const localTransaction: Transaction = {
+      ...t,
+      id: globalThis.crypto?.randomUUID?.() || `${Date.now()}`,
+      userId: user?.uid || 'local-device',
+      createdAt: new Date().toISOString(),
+    };
+
+    setTransactions(current => [localTransaction, ...current].sort((a, b) => b.date.localeCompare(a.date)));
+
     if (!user || !firestore) return;
-    const docRef = doc(firestore, 'users', user.uid, 'transactions', id);
-    deleteDoc(docRef)
-      .catch(async (error) => {
-        const permissionError = new FirestorePermissionError({
-          path: docRef.path,
-          operation: 'delete',
-        } satisfies SecurityRuleContext);
-        errorEmitter.emit('permission-error', permissionError);
+
+    try {
+      await addDoc(collection(firestore, 'users', user.uid, 'transactions'), {
+        ...t,
+        userId: user.uid,
+        createdAt: serverTimestamp(),
       });
+      setSyncStatus('synced');
+    } catch {
+      setSyncStatus('error');
+    }
+  };
+
+  const updateTransaction = async (id: string, t: Omit<Transaction, 'id' | 'userId'>) => {
+    setTransactions(current => current
+      .map(transaction => transaction.id === id ? {
+        ...transaction,
+        ...t,
+        userId: user?.uid || transaction.userId,
+      } : transaction)
+      .sort((a, b) => b.date.localeCompare(a.date)));
+
+    if (!user || !firestore) return;
+
+    try {
+      await setDoc(doc(firestore, 'users', user.uid, 'transactions', id), {
+        ...t,
+        userId: user.uid,
+      }, { merge: true });
+      setSyncStatus('synced');
+    } catch {
+      setSyncStatus('error');
+    }
+  };
+
+  const deleteTransaction = async (id: string) => {
+    setTransactions(current => current.filter(transaction => transaction.id !== id));
+
+    if (!user || !firestore) return;
+
+    try {
+      await deleteDoc(doc(firestore, 'users', user.uid, 'transactions', id));
+      setSyncStatus('synced');
+    } catch {
+      setSyncStatus('error');
+    }
   };
 
   const currentMonthTransactions = useMemo(() => {
-    const now = new Date();
-    return transactions.filter(t => {
-      const d = new Date(t.date);
-      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-    });
-  }, [transactions]);
+    const activeMonth = goal.activeMonth || new Date().toISOString().slice(0, 7);
+    return transactions.filter(t => t.date?.startsWith(activeMonth));
+  }, [goal.activeMonth, transactions]);
 
-  const totalIncome = useMemo(() => 
+  const totalIncome = useMemo(() =>
     currentMonthTransactions.filter(t => t.type === 'income').reduce((acc, curr) => acc + curr.amount, 0),
   [currentMonthTransactions]);
 
-  const totalExpenses = useMemo(() => 
+  const totalExpenses = useMemo(() =>
     currentMonthTransactions.filter(t => t.type === 'expense').reduce((acc, curr) => acc + curr.amount, 0),
   [currentMonthTransactions]);
 
@@ -214,7 +324,9 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       totalIncome,
       totalExpenses,
       isLoaded,
+      syncStatus,
       addTransaction,
+      updateTransaction,
       deleteTransaction,
       updateGoal,
       setLanguage,

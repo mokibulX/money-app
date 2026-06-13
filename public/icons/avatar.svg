@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-label="Offline profile">
+  <rect width="192" height="192" rx="96" fill="#151826"/>
+  <circle cx="96" cy="74" r="34" fill="#a5b4fc"/>
+  <path d="M38 164c10-34 31-52 58-52s48 18 58 52" fill="#818cf8"/>
+  <path d="M50 164c9-22 25-34 46-34s37 12 46 34" fill="#22d3ee" opacity=".45"/>
+</svg>

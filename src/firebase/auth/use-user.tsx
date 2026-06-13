@@ -10,14 +10,26 @@ export function useUser() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!auth) return;
+    if (!auth) {
+      setUser(null);
+      setLoading(false);
+      return;
+    }
+
+    const fallbackTimer = window.setTimeout(() => {
+      setLoading(false);
+    }, 3500);
 
     const unsubscribe = onAuthStateChanged(auth, (user) => {
+      window.clearTimeout(fallbackTimer);
       setUser(user);
       setLoading(false);
     });
 
-    return () => unsubscribe();
+    return () => {
+      window.clearTimeout(fallbackTimer);
+      unsubscribe();
+    };
   }, [auth]);
 
   return { user, loading };

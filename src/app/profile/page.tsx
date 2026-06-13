@@ -9,7 +9,7 @@ import { BottomNav } from '@/components/layout/BottomNav';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Settings, Shield, Bell, LogOut, Save, Target, Languages, Sun, Moon, Smartphone, Sparkles } from 'lucide-react';
+import { Shield, Bell, Save, Target, Languages, Sun, Moon, Smartphone, Sparkles, LogOut, Wifi, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { translations, languages, LanguageCode } from '@/lib/translations';
@@ -19,30 +19,45 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import Image from 'next/image';
 
 export default function Profile() {
-  const { goal, updateGoal, setLanguage, updateSettings } = useFinance();
-  const { user } = useUser();
+  const { goal, updateGoal, setLanguage, updateSettings, syncStatus } = useFinance();
   const { auth } = useAuth();
-  const { toast } = useToast();
+  const { user } = useUser();
   const router = useRouter();
+  const { toast } = useToast();
 
   const logo = PlaceHolderImages.find(img => img.id === 'app-logo');
   const avatar = PlaceHolderImages.find(img => img.id === 'user-avatar');
   
   const [income, setIncome] = useState(goal.monthlyIncome.toString());
   const [savings, setSavings] = useState(goal.monthlyGoalSaving.toString());
+  const [activeMonth, setActiveMonth] = useState(goal.activeMonth || new Date().toISOString().slice(0, 7));
 
   useEffect(() => {
     setIncome(goal.monthlyIncome.toString());
     setSavings(goal.monthlyGoalSaving.toString());
+    setActiveMonth(goal.activeMonth || new Date().toISOString().slice(0, 7));
   }, [goal]);
 
   const t = translations[goal.language || 'en'];
 
   const handleSaveGoals = () => {
+    const monthlyIncome = Number(income);
+    const monthlyGoalSaving = Number(savings);
+
+    if (Number.isNaN(monthlyIncome) || Number.isNaN(monthlyGoalSaving) || monthlyIncome < 0 || monthlyGoalSaving < 0 || monthlyGoalSaving > monthlyIncome || !activeMonth) {
+      toast({
+        title: "Check amounts",
+        description: "Income and saving must be valid. Saving target cannot be higher than income.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     updateGoal({
       ...goal,
-      monthlyIncome: Number(income),
-      monthlyGoalSaving: Number(savings),
+      monthlyIncome,
+      monthlyGoalSaving,
+      activeMonth,
     });
     toast({
       title: t.settingsSaved,
@@ -50,14 +65,26 @@ export default function Profile() {
     });
   };
 
+  const handleDeleteGoal = async () => {
+    const ok = window.confirm('Delete this monthly plan? Your income and saving target will become 0.');
+    if (!ok) return;
+
+    await updateGoal({
+      ...goal,
+      monthlyIncome: 0,
+      monthlyGoalSaving: 0,
+      activeMonth: activeMonth || new Date().toISOString().slice(0, 7),
+    });
+    toast({
+      title: "Monthly plan deleted",
+      description: "You can add a new income and saving goal anytime.",
+    });
+  };
+
   const handleSignOut = async () => {
     if (!auth) return;
-    try {
-      await signOut(auth);
-      router.push('/login');
-    } catch (error) {
-      console.error("Sign Out Error:", error);
-    }
+    await signOut(auth);
+    router.push('/login');
   };
 
   return (
@@ -77,15 +104,7 @@ export default function Profile() {
         </div>
         <div className="w-24 h-24 rounded-full gradient-primary p-1 mb-4 shadow-2xl shadow-primary/20">
           <div className="w-full h-full rounded-full bg-background flex items-center justify-center overflow-hidden border-2 border-background">
-             {user?.photoURL ? (
-               <Image 
-                src={user.photoURL} 
-                alt="Profile" 
-                width={96} 
-                height={96} 
-                className="w-full h-full object-cover"
-              />
-             ) : avatar && (
+             {avatar && (
                <Image 
                 src={avatar.imageUrl} 
                 alt={avatar.description} 
@@ -97,8 +116,10 @@ export default function Profile() {
              )}
           </div>
         </div>
-        <h1 className="text-2xl font-headline font-bold text-foreground leading-none">{user?.displayName || "Prospera User"}</h1>
-        <p className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground mt-2">{user?.email}</p>
+        <h1 className="text-2xl font-headline font-bold text-foreground leading-none">{user?.displayName || 'Money Limiter User'}</h1>
+        <p className="text-[10px] uppercase font-bold tracking-[0.2em] text-muted-foreground mt-2 flex items-center gap-2">
+          <Wifi className="w-3 h-3" /> {syncStatus === 'synced' ? 'Cloud sync active' : 'Sync connecting'}
+        </p>
       </header>
 
       <div className="space-y-6">
@@ -108,6 +129,15 @@ export default function Profile() {
             <Target className="w-4 h-4 text-primary" /> {t.monthlyStrategy}
           </h3>
           <div className="space-y-4">
+            <div className="space-y-2">
+              <Label className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">Select Month</Label>
+              <Input
+                type="month"
+                value={activeMonth}
+                onChange={(e) => setActiveMonth(e.target.value)}
+                className="glass border-border h-12 rounded-xl px-4 font-headline font-bold text-foreground"
+              />
+            </div>
             <div className="space-y-2">
               <Label className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">{t.plannedIncome}</Label>
               <Input 
@@ -129,6 +159,15 @@ export default function Profile() {
             <Button onClick={handleSaveGoals} className="w-full h-14 rounded-xl gradient-primary text-primary-foreground font-black uppercase tracking-widest text-xs mt-2 shadow-lg shadow-primary/20">
               <Save className="w-4 h-4 mr-2" /> {t.updateTargets}
             </Button>
+            <button
+              onClick={handleDeleteGoal}
+              className="w-full h-12 rounded-xl border border-destructive/20 bg-destructive/5 text-destructive font-black uppercase tracking-widest text-xs inline-flex items-center justify-center gap-2 active:scale-95"
+            >
+              <Trash2 className="w-4 h-4" /> Delete Monthly Plan
+            </button>
+            <div className="rounded-2xl bg-primary/5 border border-primary/15 p-4 text-xs text-muted-foreground leading-relaxed">
+              Spend limit: <span className="font-bold text-foreground">{goal.currencySymbol}{Math.max(0, Number(income || 0) - Number(savings || 0)).toLocaleString()}</span> per month. If you do not spend today, that money carries into tomorrow.
+            </div>
           </div>
         </section>
 
@@ -245,11 +284,15 @@ export default function Profile() {
           </AccordionItem>
         </Accordion>
 
-        <button 
+        <div className="w-full p-4 rounded-2xl border border-primary/20 bg-primary/5 text-primary font-headline font-bold flex items-center justify-center gap-2 mt-8">
+          <Smartphone className="w-5 h-5" /> Same ID sync ready
+        </div>
+
+        <button
           onClick={handleSignOut}
-          className="w-full p-4 rounded-2xl border border-destructive/20 bg-destructive/5 text-destructive font-headline font-bold flex items-center justify-center gap-2 hover:bg-destructive/10 transition-colors mt-8"
+          className="w-full p-4 rounded-2xl border border-destructive/20 bg-destructive/5 text-destructive font-headline font-bold flex items-center justify-center gap-2"
         >
-          <LogOut className="w-5 h-5" /> {t.signOut}
+          <LogOut className="w-5 h-5" /> Sign Out
         </button>
       </div>
 

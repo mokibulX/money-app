@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Money Limiter</string>
+    <string name="title_activity_main">Money Limiter</string>
+    <string name="package_name">com.prospera.offline</string>
+    <string name="custom_url_scheme">com.prospera.offline</string>
+</resources>

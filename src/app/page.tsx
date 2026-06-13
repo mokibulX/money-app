@@ -1,10 +1,11 @@
 
 "use client";
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { useFinance } from '@/lib/store';
-import { useUser } from '@/firebase';
+import { useAuth } from '@/firebase';
+import { signOut } from 'firebase/auth';
+import { useRouter } from 'next/navigation';
 import { BottomNav } from '@/components/layout/BottomNav';
 import { AIAdvisorCard } from '@/components/dashboard/AIAdvisorCard';
 import { SummaryCards } from '@/components/dashboard/SummaryCards';
@@ -12,25 +13,28 @@ import { TransactionList } from '@/components/transactions/TransactionList';
 import { Skeleton } from '@/components/ui/skeleton';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { translations } from '@/lib/translations';
+import { LogOut, Settings } from 'lucide-react';
 import Image from 'next/image';
 
 export default function Home() {
   const { isLoaded, currentMonthTransactions, goal } = useFinance();
-  const { user, loading: authLoading } = useUser();
+  const { auth } = useAuth();
   const router = useRouter();
-  
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+
   const logo = PlaceHolderImages.find(img => img.id === 'app-logo');
   const avatar = PlaceHolderImages.find(img => img.id === 'user-avatar');
 
-  useEffect(() => {
-    if (!authLoading && !user) {
-      router.push('/login');
-    }
-  }, [user, authLoading, router]);
-
   const t = translations[goal.language || 'en'];
 
-  if (authLoading || !isLoaded || !user) {
+  const handleLogout = async () => {
+    if (auth) {
+      await signOut(auth);
+    }
+    window.location.replace('/login');
+  };
+
+  if (!isLoaded) {
     return (
       <div className="p-6 space-y-8 animate-in fade-in duration-500">
         <header className="flex justify-between items-center mb-8">
@@ -80,27 +84,44 @@ export default function Home() {
             </div>
             <div>
               <p className="text-muted-foreground text-[10px] uppercase font-bold tracking-widest leading-none mb-1">{t.welcome}</p>
-              <h1 className="text-xl font-headline font-bold text-white leading-none">{t.smartExpense.split(' ')[0]} <span className="text-primary">{t.smartExpense.split(' ')[1] || ''}</span></h1>
+              <h1 className="text-xl font-headline font-bold text-foreground leading-none">{t.smartExpense.split(' ')[0]} <span className="text-primary">{t.smartExpense.split(' ')[1] || ''}</span></h1>
             </div>
           </div>
-          <div className="w-12 h-12 rounded-full border border-white/10 glass flex items-center justify-center overflow-hidden ring-1 ring-white/5 shadow-inner">
-            {user.photoURL ? (
-              <Image 
-                src={user.photoURL} 
-                alt="User Avatar" 
-                width={48} 
-                height={48} 
-                className="w-full h-full object-cover"
-              />
-            ) : avatar && (
-              <Image 
-                src={avatar.imageUrl} 
-                alt={avatar.description} 
-                width={48} 
-                height={48} 
-                data-ai-hint={avatar.imageHint}
-                className="w-full h-full object-cover"
-              />
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setIsUserMenuOpen((open) => !open)}
+              className="w-12 h-12 rounded-full border border-white/10 glass flex items-center justify-center overflow-hidden ring-1 ring-white/5 shadow-inner active:scale-95"
+              aria-label="Open user menu"
+            >
+              {avatar && (
+                <Image
+                  src={avatar.imageUrl}
+                  alt={avatar.description}
+                  width={48}
+                  height={48}
+                  data-ai-hint={avatar.imageHint}
+                  className="w-full h-full object-cover"
+                />
+              )}
+            </button>
+            {isUserMenuOpen && (
+              <div className="absolute right-0 top-14 z-50 w-44 rounded-2xl glass-darker border border-border p-2 shadow-2xl">
+                <button
+                  type="button"
+                  onClick={() => router.push('/profile')}
+                  className="w-full flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold text-foreground hover:bg-white/5 active:scale-95"
+                >
+                  <Settings className="w-4 h-4 text-primary" /> Settings
+                </button>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="w-full flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold text-destructive hover:bg-destructive/10 active:scale-95"
+                >
+                  <LogOut className="w-4 h-4" /> Logout
+                </button>
+              </div>
             )}
           </div>
         </header>

@@ -3,13 +3,13 @@
     {
       "id": "app-logo",
       "description": "Smart Expense Planner Logo with a futuristic wallet icon",
-      "imageUrl": "https://picsum.photos/seed/prospera-logo-gold/400/400",
+      "imageUrl": "/icons/icon-512.png",
       "imageHint": "golden wallet"
     },
     {
       "id": "user-avatar",
       "description": "Premium user profile picture",
-      "imageUrl": "https://picsum.photos/seed/alex-prosper/200/200",
+      "imageUrl": "/icons/avatar.svg",
       "imageHint": "person avatar"
     }
   ]

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-label="Prospera">
+  <rect width="192" height="192" rx="44" fill="#090a0f"/>
+  <circle cx="142" cy="42" r="42" fill="#818cf8" opacity=".28"/>
+  <circle cx="50" cy="150" r="46" fill="#22d3ee" opacity=".18"/>
+  <rect x="38" y="54" width="116" height="84" rx="24" fill="#141824" stroke="#ffffff" stroke-opacity=".12" stroke-width="4"/>
+  <path d="M54 70h70c14 0 26 12 26 26v28H68c-14 0-26-12-26-26V82c0-7 5-12 12-12Z" fill="#818cf8"/>
+  <path d="M62 82h76c5 0 10 4 10 10v14H72c-11 0-20-9-20-20 0-2 4-4 10-4Z" fill="#a5b4fc"/>
+  <circle cx="124" cy="106" r="10" fill="#090a0f"/>
+  <path d="M72 134h48" stroke="#22d3ee" stroke-width="8" stroke-linecap="round"/>
+</svg>

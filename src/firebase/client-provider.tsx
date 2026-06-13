@@ -6,7 +6,6 @@ import { getFirestore } from 'firebase/firestore';
 import { getAuth } from 'firebase/auth';
 import { firebaseConfig } from './config';
 import { FirebaseProvider } from './provider';
-import { FirebaseErrorListener } from '@/components/FirebaseErrorListener';
 
 export const FirebaseClientProvider: React.FC<{
   children: React.ReactNode;
@@ -17,11 +16,15 @@ export const FirebaseClientProvider: React.FC<{
     // Only execute on client
     if (typeof window === 'undefined') return { firebaseApp: null, firestore: null, auth: null };
     
-    // Check if any Firebase app is already initialized
-    const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
-    const db = getFirestore(app);
-    const authInstance = getAuth(app);
-    return { firebaseApp: app, firestore: db, auth: authInstance };
+    try {
+      const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
+      const db = getFirestore(app);
+      const authInstance = getAuth(app);
+      return { firebaseApp: app, firestore: db, auth: authInstance };
+    } catch (error) {
+      console.error('Firebase initialization failed', error);
+      return { firebaseApp: null, firestore: null, auth: null };
+    }
   }, []);
 
   if (!services.firebaseApp) return <>{children}</>;
@@ -32,7 +35,6 @@ export const FirebaseClientProvider: React.FC<{
       firestore={services.firestore!} 
       auth={services.auth!}
     >
-      <FirebaseErrorListener />
       {children}
     </FirebaseProvider>
   );

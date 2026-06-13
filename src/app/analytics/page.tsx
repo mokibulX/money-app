@@ -58,7 +58,7 @@ export default function Analytics() {
           )}
         </div>
         <div>
-          <h1 className="text-2xl font-headline font-bold text-white leading-none">FinSight <span className="text-accent">Analytics</span></h1>
+          <h1 className="text-2xl font-headline font-bold text-foreground leading-none">FinSight <span className="text-accent">Analytics</span></h1>
           <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-1">{format(new Date(), 'MMMM yyyy')} overview</p>
         </div>
       </header>
@@ -67,7 +67,7 @@ export default function Analytics() {
         {/* Spending Trend */}
         <section className="glass rounded-3xl p-6">
           <div className="flex justify-between items-center mb-6">
-            <h3 className="font-headline font-bold text-white text-sm uppercase tracking-wider">Spending Trend</h3>
+            <h3 className="font-headline font-bold text-foreground text-sm uppercase tracking-wider">Spending Trend</h3>
             <div className="px-2 py-1 glass rounded-lg text-[9px] font-bold text-primary uppercase tracking-tighter">Current Month</div>
           </div>
           <div className="h-64 w-full">
@@ -108,7 +108,7 @@ export default function Analytics() {
         {/* Category Breakdown */}
         <div className="grid grid-cols-1 gap-8">
           <section className="glass rounded-3xl p-6">
-            <h3 className="font-headline font-bold text-white text-sm uppercase tracking-wider mb-6">Category Distribution</h3>
+            <h3 className="font-headline font-bold text-foreground text-sm uppercase tracking-wider mb-6">Category Distribution</h3>
             {pieData.length > 0 ? (
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
@@ -140,7 +140,7 @@ export default function Analytics() {
 
           {/* Income vs Expenses Bar Chart */}
           <section className="glass rounded-3xl p-6">
-            <h3 className="font-headline font-bold text-white text-sm uppercase tracking-wider mb-6">Balance Snapshot</h3>
+            <h3 className="font-headline font-bold text-foreground text-sm uppercase tracking-wider mb-6">Balance Snapshot</h3>
             <div className="h-48 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={[{ name: 'Month Total', income: totalIncome, expenses: totalExpenses }]}>

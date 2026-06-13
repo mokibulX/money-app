@@ -29,7 +29,7 @@ export default function AddTransaction() {
   const incomeCategories: CategoryType[] = ['Salary', 'Business', 'Freelancing', 'Investment', 'Bonus', 'Other'];
   const expenseCategories: CategoryType[] = ['Food', 'Transport', 'Shopping', 'Entertainment', 'Rent', 'Electricity', 'Internet', 'Education', 'Medical', 'Other'];
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const numAmount = Number(amount);
     
@@ -51,7 +51,7 @@ export default function AddTransaction() {
       return;
     }
 
-    addTransaction({
+    await addTransaction({
       amount: numAmount,
       type,
       category,
@@ -67,18 +67,18 @@ export default function AddTransaction() {
   };
 
   return (
-    <div className="min-h-screen bg-background p-6">
+    <div className="min-h-screen bg-background p-6 pb-40">
       <header className="flex items-center gap-4 mb-8">
         <button 
           onClick={() => router.back()}
           className="w-10 h-10 rounded-full glass flex items-center justify-center"
         >
-          <ArrowLeft className="w-5 h-5 text-white" />
+          <ArrowLeft className="w-5 h-5 text-foreground" />
         </button>
         <h1 className="text-2xl font-headline font-bold">New Entry</h1>
       </header>
 
-      <form onSubmit={handleSubmit} className="space-y-8">
+      <form onSubmit={handleSubmit} className="space-y-8 pb-28">
         <div className="flex p-1 rounded-2xl glass mb-6">
           <button
             type="button"
@@ -114,7 +114,7 @@ export default function AddTransaction() {
                 placeholder="0.00"
                 min="1"
                 max="100000"
-                className="bg-transparent text-5xl font-headline font-bold text-white focus:outline-none w-full max-w-[240px] placeholder:text-white/5 text-center"
+                className="bg-transparent text-5xl font-headline font-bold text-foreground focus:outline-none w-full max-w-[240px] placeholder:text-muted-foreground/30 text-center"
                 autoFocus
               />
             </div>
@@ -129,10 +129,10 @@ export default function AddTransaction() {
             <div className="space-y-2">
               <Label className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">Category</Label>
               <Select value={category} onValueChange={(val) => setCategory(val as CategoryType)}>
-                <SelectTrigger className="h-14 glass border-white/5 rounded-2xl px-4 text-white font-medium">
+                <SelectTrigger className="h-14 glass border-border rounded-2xl px-4 text-foreground font-medium">
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
-                <SelectContent className="glass-darker border-white/10 text-white">
+                <SelectContent className="glass-darker border-border text-foreground">
                   {(type === 'income' ? incomeCategories : expenseCategories).map((cat) => (
                     <SelectItem key={cat} value={cat} className="hover:bg-white/5 focus:bg-white/10 rounded-lg">{cat}</SelectItem>
                   ))}
@@ -146,7 +146,7 @@ export default function AddTransaction() {
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="h-14 glass border-white/5 rounded-2xl px-4 text-white focus:ring-primary"
+                className="h-14 glass border-border rounded-2xl px-4 text-foreground focus:ring-primary"
               />
             </div>
 
@@ -156,7 +156,7 @@ export default function AddTransaction() {
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Optional notes..."
-                className="h-14 glass border-white/5 rounded-2xl px-4 text-white focus:ring-primary"
+                className="h-14 glass border-border rounded-2xl px-4 text-foreground focus:ring-primary"
               />
             </div>
           </div>
@@ -164,7 +164,7 @@ export default function AddTransaction() {
 
         <Button 
           type="submit" 
-          className="w-full h-16 rounded-2xl gradient-primary text-background font-black text-lg shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all"
+          className="w-full h-16 rounded-2xl gradient-primary text-background font-black text-lg shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all mb-4"
         >
           <Check className="w-6 h-6 mr-2" />
           Record {type}

@@ -1,17 +1,35 @@
 
 "use client";
 
+import { useMemo, useState } from 'react';
 import { useFinanceStore } from '@/lib/store';
 import { BottomNav } from '@/components/layout/BottomNav';
 import { TransactionList } from '@/components/transactions/TransactionList';
-import { Search, Filter, ArrowDownUp } from 'lucide-react';
+import { Search, Filter, ArrowDownUp, Plus } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import Image from 'next/image';
+import Link from 'next/link';
 
 export default function HistoryPage() {
   const { transactions, isLoaded } = useFinanceStore();
+  const [search, setSearch] = useState('');
+  const [typeFilter, setTypeFilter] = useState<'all' | 'income' | 'expense'>('all');
+  const [sortNewestFirst, setSortNewestFirst] = useState(true);
   const logo = PlaceHolderImages.find(img => img.id === 'app-logo');
+
+  const visibleTransactions = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return transactions
+      .filter(transaction => typeFilter === 'all' || transaction.type === typeFilter)
+      .filter(transaction => {
+        if (!query) return true;
+        return transaction.category.toLowerCase().includes(query) ||
+          transaction.notes?.toLowerCase().includes(query) ||
+          transaction.amount.toString().includes(query);
+      })
+      .sort((a, b) => sortNewestFirst ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date));
+  }, [search, sortNewestFirst, transactions, typeFilter]);
 
   return (
     <div className="min-h-screen bg-background p-6 pb-32">
@@ -29,7 +47,7 @@ export default function HistoryPage() {
           )}
         </div>
         <div>
-          <h1 className="text-2xl font-headline font-bold text-white leading-none">Activity <span className="text-primary">Ledger</span></h1>
+          <h1 className="text-2xl font-headline font-bold text-foreground leading-none">Activity <span className="text-primary">Ledger</span></h1>
           <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-1">Transaction history</p>
         </div>
       </header>
@@ -40,24 +58,39 @@ export default function HistoryPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
               placeholder="Search transactions..." 
-              className="glass border-white/5 pl-10 h-12 rounded-xl text-white placeholder:text-muted-foreground focus:ring-primary"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              className="glass border-border pl-10 h-12 rounded-xl text-foreground placeholder:text-muted-foreground focus:ring-primary"
             />
           </div>
-          <button className="w-12 h-12 glass rounded-xl flex items-center justify-center active:scale-95 transition-transform border border-white/5">
-            <Filter className="w-5 h-5 text-white/60" />
+          <button
+            onClick={() => setTypeFilter(current => current === 'all' ? 'expense' : current === 'expense' ? 'income' : 'all')}
+            className="w-12 h-12 glass rounded-xl flex items-center justify-center active:scale-95 transition-transform border border-white/5"
+            aria-label="Filter transactions"
+          >
+            <Filter className="w-5 h-5 text-muted-foreground" />
           </button>
-          <button className="w-12 h-12 glass rounded-xl flex items-center justify-center active:scale-95 transition-transform border border-white/5">
-            <ArrowDownUp className="w-5 h-5 text-white/60" />
+          <button
+            onClick={() => setSortNewestFirst(current => !current)}
+            className="w-12 h-12 glass rounded-xl flex items-center justify-center active:scale-95 transition-transform border border-white/5"
+            aria-label="Sort transactions"
+          >
+            <ArrowDownUp className="w-5 h-5 text-muted-foreground" />
           </button>
+          <Link href="/add" className="w-12 h-12 gradient-primary rounded-xl flex items-center justify-center active:scale-95 transition-transform">
+            <Plus className="w-5 h-5 text-background" />
+          </Link>
         </div>
 
         <section>
           <div className="flex justify-between items-center mb-4">
-            <h3 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Transactions List</h3>
-            <span className="text-[9px] bg-primary/10 text-primary px-2 py-0.5 rounded-full font-bold uppercase tracking-tighter">{transactions.length} Total</span>
+            <h3 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+              {typeFilter === 'all' ? 'All Transactions' : typeFilter}
+            </h3>
+            <span className="text-[9px] bg-primary/10 text-primary px-2 py-0.5 rounded-full font-bold uppercase tracking-tighter">{visibleTransactions.length} Total</span>
           </div>
           {isLoaded ? (
-            <TransactionList transactions={transactions} />
+            <TransactionList transactions={visibleTransactions} editable />
           ) : (
             <div className="space-y-4">
               {[1,2,3,4,5].map(i => (

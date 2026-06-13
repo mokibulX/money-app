@@ -17,15 +17,16 @@ export const languages = [
 ];
 
 const baseTranslations = {
+  home: "Home",
   welcome: "Welcome back,",
-  smartExpense: "Smart Expense",
+  smartExpense: "Money Limiter",
   totalBalance: "Total Balance",
   dailyLimit: "Daily Safe Limit",
   remainingBudget: "Remaining Budget",
   monthlyExpenses: "Monthly Expenses",
   recentActivity: "Recent Activity",
   viewAll: "View All",
-  prosperaIntelligence: "Prospera Intelligence",
+  prosperaIntelligence: "Money Intelligence",
   safeDailySpending: "Safe Daily Spending",
   strategyRecommendation: "Strategy Recommendation",
   budgetUsed: "Budget Used",
@@ -37,6 +38,7 @@ const baseTranslations = {
   date: "Date",
   description: "Description",
   record: "Record",
+  add: "Add",
   analytics: "Analytics",
   history: "History",
   profile: "Profile",
